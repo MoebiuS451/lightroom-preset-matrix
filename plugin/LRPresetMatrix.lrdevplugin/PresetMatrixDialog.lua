@@ -494,6 +494,10 @@ local function advancedSection( f, props )
 	return {
 		title = LOC '$$$/PresetMatrix/Dialog/Advanced=Advanced',
 		f:checkbox {
+			title = LOC '$$$/PresetMatrix/Dialog/FlatBase=Start every preset from Lightroom defaults (flat base, ignores the photo\'s own edit)',
+			value = bind 'pm_flatBase',
+		},
+		f:checkbox {
 			title = LOC '$$$/PresetMatrix/Dialog/Preserve=Preserve selected technical corrections',
 			value = bind 'pm_preserveCorrections',
 		},

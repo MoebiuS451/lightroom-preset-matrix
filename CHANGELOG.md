@@ -1,5 +1,76 @@
 # Changelog
 
+## 0.1.3.11 — 2026-11-23 (build iteration, to test in Lightroom)
+
+- File names of adaptive presets start with "Adaptatif-" before the preset name
+  (`<base>-Adaptatif-<preset>-w<NNN>-...`), so they sort together (Olivier).
+- Inventory of the 1,075 presets and profiles shipped with LrC 16.0.1: AI masks
+  (`Mask/Image`, subtypes 0 Landscape, 1 Subject, 2 Sky, 3 Portrait) only in the
+  five "Adaptive" folders, Lens Blur only in "Adaptive - Blur Background" (51
+  presets in all, all detected). Detection also counts a reference to the Adobe
+  Adaptive profiles (Adaptive Color / B&W, AI gain map), which are profiles, not
+  presets. Auto+ presets (`AutoTone`) adapt to the image but need no AI update:
+  not flagged.
+
+## 0.1.3.10 — 2026-11-23 (build iteration, to test in Lightroom)
+
+- "AI Updates Recommended" still shown on the "Adaptive - Blur Background"
+  presets (Subtle, Strong, Circle...): Lens Blur is an AI edit with no Mask/Image,
+  so they were not seen as adaptive. Detection now counts AI masks plus the
+  `crs:LensBlur` block (`PresetStrength.countAIEdits`, tested); a Lens Blur left
+  after the reset stops the run like a mask.
+
+## 0.1.3.9 — 2026-11-23 (build iteration, to test in Lightroom)
+
+- Build 8 test: the snapshot never resets the copy (outside or inside a write
+  block); the full settings table does, so B&W no longer leaks. But the masks of
+  the previous adaptive preset (`MaskGroupBasedCorrections`) stayed and piled up:
+  a key missing from the table is left untouched. The reset now sends an empty
+  list for every list the previous preset added; masks still present after the
+  reset stop the run instead of producing wrong images.
+
+## 0.1.3.8 — 2026-11-23 (build iteration, to test in Lightroom)
+
+- Fix: `applyDevelopSnapshot` inside `withWriteAccessDo` does not reset the work
+  copy (build 7 test: still B&W after "Ansel", job 2 failed). Earlier runs only
+  looked right when the next preset set the treatment itself. The reset now tries,
+  checked each time: snapshot outside a write block, snapshot inside one, then the
+  full settings table read at "PM base" time; the first that works is kept and
+  logged. Keys left by a preset and absent from the base are logged.
+
+## 0.1.3.7 — 2026-11-23 (build iteration, to test in Lightroom)
+
+- Adaptive presets detected before the run: the preset file is read (as for
+  SupportsAmount) and its AI masks counted (`crs:What="Mask/Image"`, present in
+  LrC 16.0 Adaptive - Sky / Portrait / Landscape presets, absent from classic
+  presets and brush or gradient masks; `PresetStrength.countAIMasks`, tested).
+  The AI update runs only for these jobs (`job.adaptive`); the log lists the
+  adaptive presets and their mask count.
+
+## 0.1.3.6 — 2026-11-23 (build iteration, to test in Lightroom)
+
+- Fix (build 5 regression): with `updateAISettings = true` passed to
+  `applyDevelopPreset` right after the reset, the AI update worked on the
+  previous job's state: a B&W preset (job 14) leaked into every following
+  adaptive job and presets piled up. Now, per job: reset to "PM base", wait
+  until the reset is visible (retry once, else the job fails), preset alone,
+  then `photo:updateAISettings()` in its own write block after a 0.2 s pause.
+- Log: "PM base" values per photo, and the values after preset + AI per job.
+
+## 0.1.3.5 — 2026-11-23 (build iteration, to test in Lightroom)
+
+- Presets are applied with `updateAISettings = true`: adaptive masks (sky,
+  subject...) are recomputed on the work copy, no more "AI Updates Recommended"
+  dialog at render (build 4 -> 5).
+- Flat base (new option, on by default): each work copy is reset to Lightroom's
+  defaults (Develop > Reset, raw defaults included) before its "PM base"
+  snapshot, then the kept corrections are applied, so every preset, adaptive
+  ones included, starts from the same neutral image instead of the photo's own
+  edit. The SDK only resets through `LrDevelopController` in the Develop module:
+  the module is shown briefly while the copies are prepared, then restored.
+  Before/after values are logged.
+- Version shown with its build number (`About.VERSION` = "0.1.3.5").
+
 ## 0.1.3 — 2026-11-22 (in progress, not yet tested in Lightroom)
 
 - Step 5 redone: one work copy per source photo instead of one per job.

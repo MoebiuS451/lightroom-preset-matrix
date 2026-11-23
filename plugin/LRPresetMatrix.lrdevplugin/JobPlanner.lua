@@ -150,6 +150,7 @@ function JobPlanner.plan( input )
 			job.preset_path = preset.path
 			job.preset_folder = preset.folder
 			job.amount_supported = preset.amountSupported == true
+			job.adaptive = preset.adaptive == true     -- AI masks: needs an AI update before render
 			job.strength = strength
 			job.amount = job.amount_supported and PresetStrength.toAmount( strength ) or nil
 			job.output_extension = ( format == 'DNG' ) and 'dng' or 'jpg'
@@ -187,6 +188,7 @@ function JobPlanner.plan( input )
 			renderedAtNative = job.rendered_at_native,
 			sourceExtension = photo.extension,
 			replaceSpaces = opts.replaceSpaces,
+			adaptive = job.adaptive,
 		}
 		if not name then
 			errors[ #errors + 1 ] = string.format( 'Cannot name output for %s: %s',

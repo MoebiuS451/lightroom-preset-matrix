@@ -12,6 +12,10 @@ Patterns (spec, "Filename rules"):
 
 local FilenameBuilder = {}
 
+-- Prefix of the preset part for adaptive (AI) presets, Olivier's choice (2026-11-23):
+-- <basename>-Adaptatif-<preset>-w<NNN>...
+FilenameBuilder.ADAPTIVE_PREFIX = 'Adaptatif'
+
 -- Characters Windows forbids in file names, plus control characters.
 local ILLEGAL_PATTERN = '[<>:"/\\|%?%*%c]'
 
@@ -66,6 +70,7 @@ end
 --   renderedAtNative (boolean) JPEG longEdge downgraded to native (no upscaling)
 --   sourceExtension  (string) source extension, for ORIGINAL
 --   replaceSpaces    (boolean)
+--   adaptive         (boolean) adaptive preset: "Adaptatif-" before the preset name
 -- @return file name, or nil and an error message
 function FilenameBuilder.build( args )
 	if type( args ) ~= 'table' then
@@ -90,6 +95,10 @@ function FilenameBuilder.build( args )
 	strength, err = FilenameBuilder.formatStrength( args.strength )
 	if not strength then return nil, err end
 
+	-- adaptive presets (AI) are grouped together when files are sorted by name
+	if args.adaptive then
+		preset = FilenameBuilder.ADAPTIVE_PREFIX .. '-' .. preset
+	end
 	local stem = base .. '-' .. preset .. '-' .. strength
 
 	if args.outputFormat == 'DNG' then

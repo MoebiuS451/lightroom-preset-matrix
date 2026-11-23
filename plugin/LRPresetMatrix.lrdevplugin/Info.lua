@@ -17,5 +17,5 @@ return {
 
 	LrPluginInfoProvider = 'PluginInfoProvider.lua',
 
-	VERSION = { major = 0, minor = 1, revision = 3, build = 4 },
+	VERSION = { major = 0, minor = 1, revision = 3, build = 11 },
 }

@@ -83,11 +83,20 @@ function PresetLibrary.index( tree )
 	return byUuid
 end
 
---- Fills amountSupported / amountReason (cached on the preset record).
+--- Fills amountSupported / amountReason and aiMasks / adaptive (cached on the
+-- preset record).
 function PresetLibrary.detectAmount( preset )
 	if preset.amountSupported == nil then
 		preset.amountSupported, preset.amountReason =
 			PresetStrength.detect( preset.path, LrFileUtils.readFile, PresetLibrary.protectedCall )
+	end
+	if preset.adaptive == nil then
+		local ok, text = false, nil
+		if type( preset.path ) == 'string' and preset.path ~= '' then
+			ok, text = PresetLibrary.protectedCall( LrFileUtils.readFile, preset.path )
+		end
+		preset.aiMasks = ok and PresetStrength.countAIEdits( text ) or 0   -- AI masks + Lens Blur
+		preset.adaptive = preset.aiMasks > 0
 	end
 	return preset.amountSupported, preset.amountReason
 end

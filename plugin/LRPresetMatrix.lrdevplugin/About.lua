@@ -5,6 +5,6 @@ manifests. Keep VERSION in sync with Info.lua (VERSION table) and CHANGELOG.md.
 ------------------------------------------------------------------------------]]
 
 return {
-	VERSION = '0.1.3',
+	VERSION = '0.1.3.11',
 	AUTHOR = 'Olivier BERTHIER Msc',
 }

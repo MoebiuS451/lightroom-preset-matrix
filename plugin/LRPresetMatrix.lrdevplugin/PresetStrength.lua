@@ -41,6 +41,36 @@ function PresetStrength.parseSupportsAmount( text )
 	return supported
 end
 
+--- Counts the AI masks of a preset ("adaptive" presets: Sky, Subject, People,
+-- Landscape...). Lightroom writes them as crs:What="Mask/Image" (image-based
+-- masks computed by AI); classic presets and brush/gradient masks have none.
+-- Checked on LrC 16.0 Adaptive - Sky / Portrait / Landscape presets.
+-- @return number of AI masks (0 = not adaptive)
+function PresetStrength.countAIMasks( text )
+	if type( text ) ~= 'string' then return 0 end
+	local n = 0
+	for _ in text:gmatch( 'crs:What%s*=%s*"Mask/Image"' ) do n = n + 1 end    -- attribute form
+	for _ in text:gmatch( '<crs:What>%s*Mask/Image%s*<' ) do n = n + 1 end    -- element form
+	return n
+end
+
+--- Counts the AI edits of a preset: AI masks plus Lens Blur (depth computed by
+-- AI; LrC 16.0 "Adaptive - Blur Background" presets carry a crs:LensBlur block
+-- and no Mask/Image, and stopped the render on "AI Updates Recommended").
+-- @return number of AI edits (0 = no AI update needed)
+function PresetStrength.countAIEdits( text )
+	if type( text ) ~= 'string' then return 0 end
+	local n = PresetStrength.countAIMasks( text )
+	if text:find( '<crs:LensBlur[%s>]' ) or text:find( 'crs:LensBlur%s*=' ) then n = n + 1 end
+	-- Adobe Adaptive profiles (Adaptive Color / Adaptive B&W, AI gain map per
+	-- image), referenced by a preset as its profile (attribute form only: the
+	-- preset's own name is an element, never matched here)
+	if text:find( 'crs:CameraProfile%s*=%s*"[^"]*Adaptive' ) or text:find( 'crs:Name%s*=%s*"[^"]*Adaptive' ) then
+		n = n + 1
+	end
+	return n
+end
+
 --- Maps a user strength to the native Amount value (identity, spec "Preset strength").
 function PresetStrength.toAmount( strength )
 	for _, allowed in ipairs( PresetStrength.ALLOWED ) do

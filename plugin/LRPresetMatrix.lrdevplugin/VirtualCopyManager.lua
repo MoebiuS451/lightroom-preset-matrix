@@ -11,8 +11,9 @@ re-apply the corrections the user keeps.
   - catalog:createVirtualCopies( copyName ) works on the current selection and
     replaces it: the selection changes once per creation batch (usually once
     per export), then the user's selection is restored;
-  - each work copy gets a develop snapshot "PM base" (its starting state,
-    inherited from the source, masks and crop included);
+  - each work copy gets a develop snapshot "PM base": by default (flat base)
+    Lightroom's defaults plus the kept corrections; otherwise its starting
+    state, inherited from the source, masks and crop included;
   - catalog writes run inside withWriteAccessDo. Develop changes take effect
     when the write block ends (SDK 16.0, applyDevelopSettings), so reset,
     preset and kept corrections each get their own block, in that order.
@@ -20,6 +21,9 @@ Must run inside a Lightroom task.
 ------------------------------------------------------------------------------]]
 
 local LrApplication = import 'LrApplication'
+local LrApplicationView = import 'LrApplicationView'
+local LrDevelopController = import 'LrDevelopController'
+local LrTasks = import 'LrTasks'
 
 local CorrectionFilter = require 'CorrectionFilter'
 local PresetLibrary = require 'PresetLibrary'
@@ -33,11 +37,14 @@ local WRITE_TIMEOUT = { timeout = 30 }
 --- @param catalog LrCatalog
 -- @param logger Logger
 -- @param keepCategories array of CorrectionFilter category ids
-function VirtualCopyManager.new( catalog, logger, keepCategories )
+-- @param flatBase true: "PM base" = Lightroom defaults + kept corrections,
+--   instead of the source's own edit (adaptive presets then compute on a neutral image)
+function VirtualCopyManager.new( catalog, logger, keepCategories, flatBase )
 	return setmetatable( {
 		catalog = catalog,
 		logger = logger,
 		keepCategories = keepCategories or {},
+		flatBase = flatBase == true,
 		work = {},       -- [source photo id] = { copy, snapshotId, kept, keptKeys }
 		copies = {},     -- array of work copies (LrPhoto)
 		presets = {},    -- [uuid] = LrDevelopPreset
@@ -97,6 +104,162 @@ local function selectExactly( self, photos )
 	return count == #photos
 end
 
+-- Keys logged before/after the reset, to check it in the log.
+local TRACE_KEYS = { 'ConvertToGrayscale', 'ProcessVersion', 'CameraProfile', 'Exposure2012', 'Contrast2012',
+	'Saturation', 'Temperature', 'Tint' }
+
+local function trace( settings )
+	local parts = {}
+	for _, k in ipairs( TRACE_KEYS ) do
+		parts[ #parts + 1 ] = k .. '=' .. tostring( settings and settings[ k ] )
+	end
+	return table.concat( parts, ' ' )
+end
+
+local function sameTrace( a, b )
+	for _, k in ipairs( TRACE_KEYS ) do
+		if a[ k ] ~= b[ k ] then return false end
+	end
+	return true
+end
+
+--- Waits (max 2 s) until the copy's settings match the expected trace keys.
+local function waitForState( copy, expected )
+	if not expected then return true end
+	local waited = 0
+	while not sameTrace( copy:getDevelopSettings(), expected ) do
+		if waited >= 2 then return false end
+		LrTasks.sleep( 0.1 ); waited = waited + 0.1
+	end
+	return true
+end
+
+--- Puts a work copy back to "PM base" and checks it.
+-- Build 7 test (2026-11-23): applyDevelopSnapshot inside withWriteAccessDo
+-- left the copy unchanged (still B&W after "Ansel", even after a retry); runs
+-- before that only looked right when the next preset set the treatment itself.
+-- Methods, in order, the first one that worked being tried first next time:
+--   snapshot      applyDevelopSnapshot outside a write block (the SDK does not
+--                 ask for one)
+--   snapshot+gate the same inside withWriteAccessDo
+--   settings      applyDevelopSettings with the full settings table read at
+--                 "PM base" time
+-- Keys the preset added and the base does not have are logged (masks...): a
+-- table without a key cannot clear it.
+local RESET_METHODS = { 'snapshot', 'snapshot+gate', 'settings' }
+
+local function applyReset( self, entry, method )
+	local copy = entry.copy
+	if method == 'snapshot' then
+		local ok, err = LrTasks.pcall( function() copy:applyDevelopSnapshot( entry.snapshotId ) end )
+		if not ok then
+			self.logger:warn( 'Reset "snapshot" refused: ' .. tostring( err ) )
+			return false
+		end
+	elseif method == 'snapshot+gate' then
+		write( self, 'LR Preset Matrix: reset', function()
+			copy:applyDevelopSnapshot( entry.snapshotId )
+		end )
+	else
+		-- the base table plus an empty list for every list the previous preset
+		-- added (MaskGroupBasedCorrections...): a missing key is left untouched
+		-- (build 8: masks piled up from one adaptive job to the next)
+		local settings = {}
+		for k, v in pairs( entry.baseSettings ) do settings[ k ] = v end
+		for k, v in pairs( copy:getDevelopSettings() ) do
+			if entry.baseSettings[ k ] == nil and type( v ) == 'table' then settings[ k ] = {} end
+		end
+		write( self, 'LR Preset Matrix: reset (settings)', function()
+			copy:applyDevelopSettings( settings, 'LR Preset Matrix: reset' )
+		end )
+	end
+	return waitForState( copy, entry.baseTrace )
+end
+
+-- A list left by the previous preset counts as cleared when empty.
+local function leftoverKeys( current, base )
+	local extra = {}
+	for k, v in pairs( current ) do
+		if base[ k ] == nil and not ( type( v ) == 'table' and next( v ) == nil ) then
+			extra[ #extra + 1 ] = k
+		end
+	end
+	table.sort( extra )
+	return extra
+end
+
+local function resetToBase( self, entry, job )
+	local copy = entry.copy
+	local order = {}
+	if self.resetMethod then order[ 1 ] = self.resetMethod end
+	for _, m in ipairs( RESET_METHODS ) do
+		if m ~= self.resetMethod then order[ #order + 1 ] = m end
+	end
+	for _, method in ipairs( order ) do
+		if applyReset( self, entry, method ) then
+			if self.resetMethod ~= method then
+				self.logger:info( string.format( 'Reset method that works: "%s" (job %s)', method, tostring( job.filename ) ) )
+				self.resetMethod = method
+			end
+			-- keys added by the previous preset and still there (GrainSeed is a
+			-- random seed, harmless; masks must not stay)
+			local extra = leftoverKeys( copy:getDevelopSettings(), entry.baseSettings )
+			local masks = false
+			for _, k in ipairs( extra ) do
+				if k:find( 'Correction', 1, true ) or k:find( 'Mask', 1, true ) or k:find( 'LensBlur', 1, true ) then masks = true end
+			end
+			if masks then
+				error( 'masks of the previous preset still on the work copy after reset: ' .. table.concat( extra, ', ' ), 0 )
+			elseif #extra > 0 then
+				self.logger:info( '  keys not in the base after reset: ' .. table.concat( extra, ', ' ) )
+			end
+			return method
+		end
+		self.logger:warn( string.format( 'Reset "%s" not visible after 2 s: %s', method, trace( copy:getDevelopSettings() ) ) )
+	end
+	error( 'work copy not back to "PM base" (snapshot, snapshot in write block, base settings all failed): '
+		.. trace( copy:getDevelopSettings() ), 0 )
+end
+
+--- Resets each copy to Lightroom's defaults (Develop > Reset). The SDK has
+-- no reset on LrPhoto: LrDevelopController.resetAllDevelopAdjustments acts on
+-- the photo shown in Develop, so each copy is selected there in turn. Raw
+-- defaults (Preferences > Presets > Raw Defaults) apply: a default preset set
+-- there becomes the base. The previous module is restored.
+local function resetToDefaults( self, copies )
+	local previousModule = LrApplicationView.getCurrentModuleName()
+	local ok, err = LrTasks.pcall( function()
+		LrApplicationView.switchToModule( 'develop' )
+		for _, copy in ipairs( copies ) do
+			self.catalog:setSelectedPhotos( copy, { copy } )
+			local waited = 0
+			while self.catalog:getTargetPhoto() ~= copy and waited < 5 do
+				LrTasks.sleep( 0.1 ); waited = waited + 0.1
+			end
+			if self.catalog:getTargetPhoto() ~= copy then
+				error( 'work copy not shown in Develop, cannot reset it', 0 )
+			end
+			LrTasks.sleep( 0.3 ) -- let Develop load the photo
+			local before = copy:getDevelopSettings()
+			LrDevelopController.resetAllDevelopAdjustments()
+			local after = copy:getDevelopSettings()
+			waited = 0
+			while sameTrace( before, after ) and waited < 3 do
+				LrTasks.sleep( 0.2 ); waited = waited + 0.2
+				after = copy:getDevelopSettings()
+			end
+			self.logger:info( string.format( 'Flat base, copy %s: before [%s] after [%s]',
+				tostring( copy.localIdentifier ), trace( before ), trace( after ) ) )
+		end
+	end )
+	if previousModule and previousModule ~= 'develop' then
+		LrApplicationView.switchToModule( previousModule )
+	end
+	if not ok then
+		error( 'flat base: ' .. tostring( err ), 0 )
+	end
+end
+
 local function findSnapshotId( photo, name )
 	for _, snap in ipairs( photo:getDevelopSnapshots() or {} ) do
 		if snap.name == name then return snap.snapshotID end
@@ -136,12 +299,38 @@ function VirtualCopyManager:createWorkCopies( sourceIds, photosById )
 		self.count = self.count + #newCopies
 		local byPhoto, errors = VirtualCopyPlan.match( batch, described )
 
+		-- kept corrections are read from the inherited (source) settings, before any reset
+		local keptById = {}
+		if #self.keepCategories > 0 then
+			for _, copy in ipairs( newCopies ) do
+				local kept, keys = CorrectionFilter.pick( copy:getDevelopSettings(), self.keepCategories )
+				keptById[ copy.localIdentifier ] = { kept = kept, keys = keys }
+			end
+		end
+
 		if #newCopies > 0 then
 			write( self, 'LR Preset Matrix: work copies', function()
 				for _, copy in ipairs( newCopies ) do
 					-- the Copy Name passed to createVirtualCopies is not documented as kept:
 					-- set it explicitly, it is what the user filters on
 					copy:setRawMetadata( 'copyName', VirtualCopyPlan.WORK_COPY_NAME )
+				end
+			end )
+			if self.flatBase then
+				resetToDefaults( self, newCopies )
+				-- kept corrections go into the base too: adaptive presets then see the
+				-- denoised / cropped / straightened image
+				write( self, 'LR Preset Matrix: flat base corrections', function()
+					for _, copy in ipairs( newCopies ) do
+						local k = keptById[ copy.localIdentifier ]
+						if k and #k.keys > 0 then
+							copy:applyDevelopSettings( k.kept, 'LR Preset Matrix: kept corrections' )
+						end
+					end
+				end )
+			end
+			write( self, 'LR Preset Matrix: base snapshot', function()
+				for _, copy in ipairs( newCopies ) do
 					copy:createDevelopSnapshot( VirtualCopyPlan.BASE_SNAPSHOT, true )
 				end
 			end )
@@ -153,9 +342,13 @@ function VirtualCopyManager:createWorkCopies( sourceIds, photosById )
 				errors[ #errors + 1 ] = 'Snapshot "' .. VirtualCopyPlan.BASE_SNAPSHOT
 					.. '" not found on the work copy of photo ' .. tostring( photoId )
 			end
-			local entry = { copy = copy, snapshotId = snapshotId, kept = {}, keptKeys = {} }
-			if #self.keepCategories > 0 then
-				entry.kept, entry.keptKeys = CorrectionFilter.pick( copy:getDevelopSettings(), self.keepCategories )
+			local baseSettings = copy:getDevelopSettings()
+			local entry = { copy = copy, snapshotId = snapshotId, kept = {}, keptKeys = {},
+				baseSettings = baseSettings, baseTrace = baseSettings }
+			self.logger:info( string.format( 'Photo %s: "PM base" = %s', tostring( photoId ), trace( entry.baseTrace ) ) )
+			local k = keptById[ copyId ]
+			if k then
+				entry.kept, entry.keptKeys = k.kept, k.keys
 				self.logger:info( string.format( 'Photo %s: corrections kept (%s): %s', tostring( photoId ),
 					table.concat( self.keepCategories, ', ' ),
 					#entry.keptKeys > 0 and table.concat( entry.keptKeys, ', ' ) or 'no matching setting' ) )
@@ -194,13 +387,26 @@ function VirtualCopyManager:prepareJob( job )
 	local preset = developPreset( self, job.preset_uuid )
 	local copy = entry.copy
 
-	write( self, 'LR Preset Matrix: reset', function()
-		copy:applyDevelopSnapshot( entry.snapshotId )
-	end )
+	-- 1. back to "PM base", checked (resetToBase).
+	resetToBase( self, entry, job )
+	-- 2. preset alone (job.amount nil = preset without native Amount, applied at 100)
 	write( self, 'LR Preset Matrix: preset', function()
-		-- job.amount is nil for a preset without native Amount: Lightroom applies it at 100
 		copy:applyDevelopPreset( preset, nil, job.amount, false )
 	end )
+	-- 3. AI update in its own step, once the preset is committed: adaptive masks
+	-- are recomputed on this job's image, and the render does not stop on
+	-- "AI Updates Recommended". Short pause: race reported between
+	-- applyDevelopPreset and updateAISettings (Adobe forums, LrC 15.3).
+	-- Only for adaptive presets (AI masks in the preset file, PresetStrength.countAIMasks).
+	if job.adaptive then
+		LrTasks.sleep( 0.2 )
+		write( self, 'LR Preset Matrix: AI update', function()
+			copy:updateAISettings()
+		end )
+	end
+	-- one line per job while the reset is being validated (B&W leak, build 5)
+	self.logger:info( string.format( '  after preset%s: %s', job.adaptive and ' + AI update' or '',
+		trace( copy:getDevelopSettings() ) ) )
 	if #entry.keptKeys > 0 then
 		write( self, 'LR Preset Matrix: kept corrections', function()
 			copy:applyDevelopSettings( entry.kept, 'LR Preset Matrix: kept corrections' )

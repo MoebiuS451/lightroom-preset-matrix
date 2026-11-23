@@ -75,3 +75,4 @@
 "$$$/PresetMatrix/Engine/PlanOnly=Job planifié, aucun rendu"
 "$$$/PresetMatrix/Engine/Rejected=Export refusé"
 "$$$/PresetMatrix/Engine/Start=Démarrer"
+"$$$/PresetMatrix/Dialog/FlatBase=Partir des réglages par défaut de Lightroom pour chaque preset (base neutre, ignore le développement de la photo)"

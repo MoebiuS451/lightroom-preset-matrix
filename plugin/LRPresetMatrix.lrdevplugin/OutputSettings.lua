@@ -27,6 +27,7 @@ OutputSettings.FIELDS = {
 	{ key = 'pm_datedSubfolder', default = false },
 	{ key = 'pm_collisionPolicy', default = 'ask' },    -- ask | overwrite | skip | suffix
 	{ key = 'pm_replaceSpaces', default = false },
+	{ key = 'pm_flatBase', default = true },            -- presets start from Lightroom defaults
 	{ key = 'pm_preserveCorrections', default = false },
 	{ key = 'pm_keepDenoise', default = true },
 	{ key = 'pm_keepChromaticAberration', default = true },

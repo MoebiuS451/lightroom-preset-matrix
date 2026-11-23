@@ -208,6 +208,14 @@ run = function( props, photos, photosById, progress, shared )
 	stage( 'resolve presets' )
 	local presets, missing = PresetMatrixDialog.resolveSelectedPresets( props )
 	logger:info( string.format( 'Presets selected: %d, missing: %d', #presets, #missing ) )
+	local adaptiveNames = {}
+	for _, p in ipairs( presets ) do
+		if p.adaptive then
+			adaptiveNames[ #adaptiveNames + 1 ] = string.format( '%s (%d AI edit%s)', p.name, p.aiMasks, p.aiMasks > 1 and 's' or '' )
+		end
+	end
+	logger:info( string.format( 'Adaptive presets (AI masks or Lens Blur, AI update before render): %d%s', #adaptiveNames,
+		#adaptiveNames > 0 and ( ' - ' .. table.concat( adaptiveNames, ', ' ) ) or '' ) )
 	stage( 'plan' )
 	local plan = JobPlanner.plan {
 		photos = photoData,
@@ -291,6 +299,7 @@ run = function( props, photos, photosById, progress, shared )
 			metadata_policy = props.pm_metadata,
 			collision_policy = props.pm_collisionPolicy,
 			replace_spaces = props.pm_replaceSpaces == true,
+			flat_base = props.pm_flatBase ~= false,
 			preserve_corrections = props.pm_preserveCorrections == true,
 			preserve_categories = props.pm_preserveCorrections and {
 				denoise = props.pm_keepDenoise == true,
@@ -323,7 +332,8 @@ run = function( props, photos, photosById, progress, shared )
 	-- One work copy per source photo; for each job: reset, preset, kept
 	-- corrections, render, move.
 	local keepCategories = CorrectionFilter.enabledCategories( props )
-	local manager = VirtualCopyManager.new( LrApplication.activeCatalog(), logger, keepCategories )
+	local manager = VirtualCopyManager.new( LrApplication.activeCatalog(), logger, keepCategories,
+		props.pm_flatBase ~= false )
 	local renderer = JobRenderer.new( props, plan.summary.destination, policy, logger )
 	local sourceIds = VirtualCopyPlan.sources( plan.jobs )
 	local total = plan.summary.rendition_count
