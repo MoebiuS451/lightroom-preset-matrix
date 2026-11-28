@@ -1,54 +1,89 @@
 # LR Preset Matrix Export
 
-Lightroom Classic export plug-in: exports every selected photo once per
-selected Develop preset and strength (photo x preset x strength), as JPEG
-(long edge or native resolution) or DNG (native resolution).
+Plug-in d'export pour Lightroom Classic : exporte chaque photo sélectionnée une fois par preset de développement et par intensité choisis (photo × preset × intensité), pour comparer d'un coup d'œil l'effet de dizaines de presets sur ses propres images.
 
-Author: Olivier BERTHIER Msc
+- Sortie en JPEG (bord long imposé ou résolution native) ou en DNG (résolution native).
+- Intensité appliquée par le réglage natif *Amount* des presets (50, 100, 150, 200 %).
+- Presets adaptatifs (masques IA ciel, sujet, portrait, paysage, flou d'objectif) détectés avant le lancement et recalculés sur chaque image ; leurs fichiers sont préfixés `Adaptatif-` pour se regrouper au tri.
+- Chaque preset part de la même base neutre : une copie virtuelle de travail par photo, remise à zéro entre deux presets. La photo d'origine et son développement ne sont jamais modifiés.
+- Interface en français (et en anglais par défaut).
 
-Status: **0.1.3, in progress** — plans the matrix, creates one temporary
-virtual copy per photo (Copy Name `temp-export`), applies each preset at its
-strength on that copy, renders and names the files. Not yet validated in
-Lightroom. The "original, no edits" mode is planned but not rendered.
+État : **0.1.3.11, en cours de développement**. Le moteur de rendu est validé en conditions réelles (build 10 : 2 photos, 116 rendus, sans erreur) ; le mode « original sans retouche » est prévu mais pas encore rendu.
 
-## After an export
+## Installation
 
-Remove the temporary copies: *Library Filter > Attribute > Kind*: virtual
-copies only, *Text*: Copy Name contains `temp-export`, select all,
-*Photo > Remove Photos*. Removing a virtual copy never removes its master.
+Prérequis : Lightroom Classic 16.0 ou plus récent (SDK 15.3 minimum, pour l'intensité native des presets). Le dépôt est public : aucun compte GitHub requis.
 
-## Installation (development)
+1. Télécharger le dépôt : bouton **Code > Download ZIP** sur GitHub, puis extraire l'archive ; ou, dans un terminal :
 
-1. Lightroom Classic 16.0 or later (SDK 15.3 minimum, for native Amount).
-2. *File > Plug-in Manager > Add*, select
-   `plugin/LRPresetMatrix.lrdevplugin`.
-3. Select photos, *File > Export*, choose **Preset Matrix** in *Export To*.
+```
+git clone https://github.com/MoebiuS451/lightroom-preset-matrix.git
+```
 
-## File names
+2. Dans Lightroom : *File > Plug-in Manager* (Fichier > Gestionnaire de modules externes), bouton **Add** (Ajouter), puis sélectionner le dossier `plugin/LRPresetMatrix.lrdevplugin`.
+3. Vérifier que **LR Preset Matrix Export** apparaît dans la liste avec le statut *Installed and running*, puis fermer le gestionnaire.
 
-| Output | Pattern |
+### Mise à jour
+
+Remplacer le dossier par la nouvelle version (nouveau ZIP, ou `git pull` dans le dossier cloné), puis dans *File > Plug-in Manager*, sélectionner le plug-in et cliquer **Reload Plug-in**.
+
+### Désinstallation
+
+*File > Plug-in Manager*, sélectionner le plug-in, **Remove**.
+
+## Mode d'emploi
+
+1. Dans la Bibliothèque, sélectionner une ou plusieurs photos (elles doivent être visibles dans la grille courante). Des copies virtuelles sont acceptées comme sources : leur recadrage et leurs corrections sont hérités.
+2. *File > Export* (Fichier > Exporter), puis choisir **Preset Matrix** dans la liste *Export To* en haut de la fenêtre.
+3. Régler les sections du dialogue :
+   - **Presets** : cocher les presets ou des dossiers entiers ; le champ de recherche filtre par nom ou par dossier (*Select matches* / *Clear matches*).
+   - **Intensités** : une ou plusieurs parmi 50, 100, 150, 200 %. Un preset sans intensité native n'est exporté qu'à 100 %, avec un avertissement.
+   - **Format** : JPEG (qualité, bord long ou natif) ou DNG.
+   - **Corrections conservées** : géométrie (Upright, Transform, redressement) et recadrage de la photo, désactivées par défaut.
+   - **Destination et collisions** : dossier de sortie ; en cas de fichier existant, remplacer (l'ancien va à la corbeille) ou ignorer.
+   - **Métadonnées** : minimales (par défaut), copyright seul, ou toutes.
+   - **Options avancées** : base neutre (activée par défaut), dossier des journaux (vide = `Documents\LR Preset Matrix\logs`), journal détaillé.
+4. Cliquer **Export**. Un récapitulatif annonce le nombre de rendus et de copies virtuelles avant de lancer ; un plan qui produirait deux fois le même fichier, ou un chemin de plus de 259 caractères, est refusé sans rien rendre.
+5. Pendant la préparation, Lightroom bascule brièvement dans le module Développement (seul moyen de remettre une copie à zéro par le SDK), puis revient. Les rendus sont séquentiels : compter environ 2 minutes par rendu pour un preset adaptatif lourd (*Adaptive - Landscape*), quelques secondes pour un preset classique.
+6. À la fin, un message donne le bilan et le chemin du manifeste JSON (liste des rendus, copies de travail, erreurs), écrit avec le journal dans le dossier des journaux.
+
+### Après un export : retirer les copies de travail
+
+Le SDK de Lightroom ne permet pas de supprimer une copie virtuelle : le plug-in nomme ses copies de travail `temp-export` pour les retirer à la main.
+
+1. Dans la Bibliothèque, *Library Filter > Attribute > Kind* : copies virtuelles seulement.
+2. *Text* : *Copy Name* contient `temp-export`.
+3. Tout sélectionner, puis *Photo > Remove Photos*. Retirer une copie virtuelle ne retire jamais sa photo maîtresse.
+
+Une sélection qui contient encore des copies `temp-export` est refusée au lancement suivant.
+
+## Noms de fichiers
+
+| Sortie | Modèle |
 |---|---|
-| JPEG, long edge | `<basename>-<preset>-w<NNN>-<edge>.jpg` |
-| JPEG, native, or long edge not reached without upscaling | `<basename>-<preset>-w<NNN>-native.jpg` |
-| DNG | `<basename>-<preset>-w<NNN>.dng` |
-| DNG, original without edits | `<basename>-original.<ext>` |
+| JPEG, bord long | `<nom>-<preset>-w<NNN>-<bord>.jpg` |
+| JPEG natif, ou bord long non atteint sans agrandissement | `<nom>-<preset>-w<NNN>-native.jpg` |
+| DNG | `<nom>-<preset>-w<NNN>.dng` |
+| Preset adaptatif | `<nom>-Adaptatif-<preset>-w<NNN>-...` |
+| DNG, original sans retouche (prévu) | `<nom>-original.<ext>` |
 
-Strength is always three digits (`w050`, `w100`, `w150`, `w200`).
+L'intensité s'écrit toujours sur trois chiffres (`w050`, `w100`, `w150`, `w200`).
 
-## Known limitations and deviations from the specification
+## Limites connues
 
-- **Virtual copies cannot be deleted through the SDK** (no photo removal API
-  in `LrCatalog` or `LrPhoto`). The temporary copies are named `temp-export`
-  for manual removal (see above).
-- Amount support is read from the preset file (`crs:SupportsAmount`); presets
-  without it are exported at w100 only, with a warning.
-- Localization uses Lightroom's `TranslatedStrings_fr.txt` mechanism, not
-  `.lproj` folders.
-- Lightroom exports JPEG at 8 bits per component only.
-- "Minimal metadata" = Lightroom's *Copyright only* plus location removal.
+- Copies virtuelles non supprimables par le SDK (voir plus haut).
+- Lightroom n'exporte le JPEG qu'en 8 bits par composante.
+- « Métadonnées minimales » = option *Copyright only* de Lightroom, plus retrait de la localisation.
+- La traduction passe par le mécanisme `TranslatedStrings_fr.txt` de Lightroom, pas par des dossiers `.lproj`.
 
-## Privacy
+## Confidentialité
 
-No telemetry, no network call, no upload of photos or presets.
+Aucune télémétrie, aucun appel réseau, aucun envoi de photos ni de presets.
 
-See [docs/DEVELOPER.md](docs/DEVELOPER.md) for architecture and tests.
+## Développement
+
+Architecture, choix de conception et tests : [docs/DEVELOPER.md](docs/DEVELOPER.md). Historique des versions : [CHANGELOG.md](CHANGELOG.md).
+
+Auteur : Olivier BERTHIER Msc (MoebiuS451).
+
+Licence MIT : voir le fichier `LICENSE`.
