@@ -6,8 +6,8 @@ destination are driven by the plug-in, per job, through LrExportSession.
 ------------------------------------------------------------------------------]]
 
 local OutputSettings = require 'OutputSettings'
-local PresetMatrixDialog = require 'PresetMatrixDialog'
-local PresetMatrixEngine = require 'PresetMatrixEngine'
+local PresetProofDialog = require 'PresetProofDialog'
+local PresetProofEngine = require 'PresetProofEngine'
 
 return {
 	hideSections = {
@@ -18,7 +18,7 @@ return {
 	canExportVideo = false,
 	exportPresetFields = OutputSettings.FIELDS,
 
-	startDialog = PresetMatrixDialog.startDialog,
-	sectionsForTopOfDialog = PresetMatrixDialog.sectionsForTopOfDialog,
-	processRenderedPhotos = PresetMatrixEngine.processRenderedPhotos,
+	startDialog = PresetProofDialog.startDialog,
+	sectionsForTopOfDialog = PresetProofDialog.sectionsForTopOfDialog,
+	processRenderedPhotos = PresetProofEngine.processRenderedPhotos,
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3.12 — 2026-11-29 (build iteration, to test in Lightroom)
+
+- Renamed **Lightroom Preset Proof** (was LR Preset Matrix Export): plug-in folder
+  `LightroomPresetProof.lrdevplugin`, identifier `fr.apex.lightroom.presetproof`, export service
+  "Preset Proof", modules `PresetProofDialog` and `PresetProofEngine`, LOC keys `$$$/PresetProof/`,
+  log folder `Documents\Lightroom Preset Proof\logs`, dated subfolder `_PresetProof`, repository
+  `lightroom-preset-proof`. Remove the old plug-in from the Plug-in Manager and add this one; old
+  export presets no longer work.
+- Adaptive presets' file-name prefix is now "Adaptive-" (was "Adaptatif-").
+- README: the detailed French README of 2026-11-28 (description, installation, how to use) moves to
+  `README.fr.md`; `README.md` is its English version and the reference. Both use the new names.
+
 ## 0.1.3.11 — 2026-11-23 (build iteration, to test in Lightroom)
 
 - File names of adaptive presets start with "Adaptatif-" before the preset name

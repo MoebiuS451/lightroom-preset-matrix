@@ -1,5 +1,5 @@
 --[[----------------------------------------------------------------------------
-PresetMatrixDialog.lua
+PresetProofDialog.lua
 Export dialog sections: presets, strengths, output format, JPEG settings and
 sizing, DNG settings, destination and collisions, advanced options.
 Nothing here writes to the catalog.
@@ -15,7 +15,7 @@ local PresetLibrary = require 'PresetLibrary'
 local bind = LrView.bind
 local share = LrView.share
 
-local PresetMatrixDialog = {}
+local PresetProofDialog = {}
 
 -- Preset tree loaded in startDialog, reused by the sections builder.
 local state = { tree = {}, index = {}, loadError = nil }
@@ -52,11 +52,11 @@ local function updateStatus( props )
 	props.pm_strengthsEnabled = ( #presets == 0 ) or ( unsupported < #presets )
 
 	if #presets == 0 then
-		props.pm_presetStatus = LOC '$$$/PresetMatrix/Dialog/NoPreset=No preset selected.'
+		props.pm_presetStatus = LOC '$$$/PresetProof/Dialog/NoPreset=No preset selected.'
 	elseif unsupported == 0 then
-		props.pm_presetStatus = LOC( '$$$/PresetMatrix/Dialog/PresetCount=^1 preset(s) selected.', #presets )
+		props.pm_presetStatus = LOC( '$$$/PresetProof/Dialog/PresetCount=^1 preset(s) selected.', #presets )
 	else
-		props.pm_presetStatus = LOC( '$$$/PresetMatrix/Dialog/PresetCountUnsupported=^1 preset(s) selected, ^2 without native Amount: only w100 is exported for those.', #presets, unsupported )
+		props.pm_presetStatus = LOC( '$$$/PresetProof/Dialog/PresetCountUnsupported=^1 preset(s) selected, ^2 without native Amount: only w100 is exported for those.', #presets, unsupported )
 	end
 
 	local message
@@ -65,9 +65,9 @@ local function updateStatus( props )
 	if state.loadError then
 		message = state.loadError
 	elseif not exportOriginal and #presets == 0 then
-		message = LOC '$$$/PresetMatrix/Dialog/Error/NoPreset=Select at least one Develop preset.'
+		message = LOC '$$$/PresetProof/Dialog/Error/NoPreset=Select at least one Develop preset.'
 	elseif not exportOriginal and #strengths == 0 then
-		message = LOC '$$$/PresetMatrix/Dialog/Error/NoStrength=Select at least one strength.'
+		message = LOC '$$$/PresetProof/Dialog/Error/NoStrength=Select at least one strength.'
 	else
 		local errors = OutputSettings.validate( props )
 		message = errors[ 1 ]
@@ -119,11 +119,11 @@ local function refreshResults( props )
 	if query == '' then
 		props.pm_filterStatus = ''
 	elseif #matches == 0 then
-		props.pm_filterStatus = LOC '$$$/PresetMatrix/Dialog/NoMatch=No matching preset.'
+		props.pm_filterStatus = LOC '$$$/PresetProof/Dialog/NoMatch=No matching preset.'
 	elseif #matches > RESULT_SLOTS then
-		props.pm_filterStatus = LOC( '$$$/PresetMatrix/Dialog/MatchesTruncated=^1 matches, first ^2 shown: refine the search. "Select matches" applies to all ^1.', #matches, RESULT_SLOTS )
+		props.pm_filterStatus = LOC( '$$$/PresetProof/Dialog/MatchesTruncated=^1 matches, first ^2 shown: refine the search. "Select matches" applies to all ^1.', #matches, RESULT_SLOTS )
 	else
-		props.pm_filterStatus = LOC( '$$$/PresetMatrix/Dialog/Matches=^1 match(es).', #matches )
+		props.pm_filterStatus = LOC( '$$$/PresetProof/Dialog/Matches=^1 match(es).', #matches )
 	end
 end
 
@@ -133,7 +133,7 @@ local function setMatches( props, value )
 	end
 end
 
-function PresetMatrixDialog.startDialog( props )
+function PresetProofDialog.startDialog( props )
 	local tree, err = PresetLibrary.list()
 	state.tree = tree
 	state.index = PresetLibrary.index( tree )
@@ -206,12 +206,12 @@ local function presetSection( f, props )
 			f:row {
 				f:static_text { title = folder.name, font = '<system/bold>', fill_horizontal = 1 },
 				f:push_button {
-					title = LOC '$$$/PresetMatrix/Dialog/All=All',
+					title = LOC '$$$/PresetProof/Dialog/All=All',
 					size = 'mini',
 					action = function() setFolder( props, folder, true ) end,
 				},
 				f:push_button {
-					title = LOC '$$$/PresetMatrix/Dialog/None=None',
+					title = LOC '$$$/PresetProof/Dialog/None=None',
 					size = 'mini',
 					action = function() setFolder( props, folder, false ) end,
 				},
@@ -228,7 +228,7 @@ local function presetSection( f, props )
 	end
 	if #folderViews == 0 then
 		folderViews[ 1 ] = f:static_text {
-			title = state.loadError or LOC '$$$/PresetMatrix/Dialog/NoPresetFound=No Develop preset found.',
+			title = state.loadError or LOC '$$$/PresetProof/Dialog/NoPresetFound=No Develop preset found.',
 		}
 	end
 	folderViews.spacing = f:control_spacing()
@@ -246,28 +246,28 @@ local function presetSection( f, props )
 	local notFiltering = bind { key = 'pm_filterActive', transform = function( v ) return not v end }
 
 	return {
-		title = LOC '$$$/PresetMatrix/Dialog/Presets=Develop presets',
+		title = LOC '$$$/PresetProof/Dialog/Presets=Develop presets',
 		synopsis = bind 'pm_presetStatus',
 		f:row {
-			f:static_text { title = LOC '$$$/PresetMatrix/Dialog/Search=Search:' },
+			f:static_text { title = LOC '$$$/PresetProof/Dialog/Search=Search:' },
 			f:edit_field {
 				value = bind 'pm_presetFilter',
 				immediate = true,
 				width_in_chars = 24,
-				tooltip = LOC '$$$/PresetMatrix/Dialog/SearchTip=Part of a preset or folder name, case-insensitive',
+				tooltip = LOC '$$$/PresetProof/Dialog/SearchTip=Part of a preset or folder name, case-insensitive',
 			},
 			f:push_button {
-				title = LOC '$$$/PresetMatrix/Dialog/ClearSearch=Clear',
+				title = LOC '$$$/PresetProof/Dialog/ClearSearch=Clear',
 				enabled = bind 'pm_filterActive',
 				action = function() props.pm_presetFilter = '' end,
 			},
 			f:push_button {
-				title = LOC '$$$/PresetMatrix/Dialog/SelectMatches=Select matches',
+				title = LOC '$$$/PresetProof/Dialog/SelectMatches=Select matches',
 				enabled = bind 'pm_filterActive',
 				action = function() setMatches( props, true ) end,
 			},
 			f:push_button {
-				title = LOC '$$$/PresetMatrix/Dialog/ClearMatches=Clear matches',
+				title = LOC '$$$/PresetProof/Dialog/ClearMatches=Clear matches',
 				enabled = bind 'pm_filterActive',
 				action = function() setMatches( props, false ) end,
 			},
@@ -279,11 +279,11 @@ local function presetSection( f, props )
 		},
 		f:row {
 			f:push_button {
-				title = LOC '$$$/PresetMatrix/Dialog/SelectAll=Select all',
+				title = LOC '$$$/PresetProof/Dialog/SelectAll=Select all',
 				action = function() setAll( props, true ) end,
 			},
 			f:push_button {
-				title = LOC '$$$/PresetMatrix/Dialog/ClearAll=Clear all',
+				title = LOC '$$$/PresetProof/Dialog/ClearAll=Clear all',
 				action = function() setAll( props, false ) end,
 			},
 			f:static_text { title = bind 'pm_presetStatus', fill_horizontal = 1 },
@@ -323,14 +323,14 @@ local function outputSection( f, props )
 
 	local sizingRadios = {
 		f:radio_button {
-			title = LOC '$$$/PresetMatrix/Dialog/Native=Native resolution',
+			title = LOC '$$$/PresetProof/Dialog/Native=Native resolution',
 			value = bind 'pm_sizingChoice',
 			checked_value = 'native',
 		},
 	}
 	for _, edge in ipairs( { 1920, 2000, 3000, 3840 } ) do
 		sizingRadios[ #sizingRadios + 1 ] = f:radio_button {
-			title = LOC( '$$$/PresetMatrix/Dialog/LongEdge=Long edge ^1 px', edge ),
+			title = LOC( '$$$/PresetProof/Dialog/LongEdge=Long edge ^1 px', edge ),
 			value = bind 'pm_sizingChoice',
 			checked_value = tostring( edge ),
 		}
@@ -341,39 +341,39 @@ local function outputSection( f, props )
 	end
 
 	return {
-		title = LOC '$$$/PresetMatrix/Dialog/Output=Strengths and output',
+		title = LOC '$$$/PresetProof/Dialog/Output=Strengths and output',
 		synopsis = bind 'pm_format',
 		f:row {
-			label( LOC '$$$/PresetMatrix/Dialog/Strengths=Strengths:' ),
+			label( LOC '$$$/PresetProof/Dialog/Strengths=Strengths:' ),
 			f:row( strengthBoxes ),
 		},
 		f:row {
 			f:spacer { width = share 'pm_labelWidth' },
 			f:static_text {
-				title = LOC '$$$/PresetMatrix/Dialog/StrengthHelp=Native Amount (50 to 200). Presets without Amount support are exported at w100 only.',
+				title = LOC '$$$/PresetProof/Dialog/StrengthHelp=Native Amount (50 to 200). Presets without Amount support are exported at w100 only.',
 				size = 'small', fill_horizontal = 1, height_in_lines = 2, width_in_chars = 60,
 			},
 		},
 		f:row {
-			label( LOC '$$$/PresetMatrix/Dialog/Format=Format:' ),
+			label( LOC '$$$/PresetProof/Dialog/Format=Format:' ),
 			f:popup_menu {
 				value = bind 'pm_format',
 				items = {
 					{ title = 'JPEG', value = 'JPEG' },
-					{ title = LOC '$$$/PresetMatrix/Dialog/DngNative=DNG (native resolution)', value = 'DNG' },
+					{ title = LOC '$$$/PresetProof/Dialog/DngNative=DNG (native resolution)', value = 'DNG' },
 				},
 			},
 		},
 		-- JPEG settings
 		f:row {
 			visible = bind { key = 'pm_format', transform = isJpeg },
-			label( LOC '$$$/PresetMatrix/Dialog/Quality=Quality:' ),
+			label( LOC '$$$/PresetProof/Dialog/Quality=Quality:' ),
 			f:slider { value = bind 'pm_jpegQuality', min = 0, max = 100, integral = true, width = 160 },
 			f:edit_field { value = bind 'pm_jpegQuality', min = 0, max = 100, precision = 0, width_in_digits = 4 },
 		},
 		f:row {
 			visible = bind { key = 'pm_format', transform = isJpeg },
-			label( LOC '$$$/PresetMatrix/Dialog/ColorSpace=Color space:' ),
+			label( LOC '$$$/PresetProof/Dialog/ColorSpace=Color space:' ),
 			f:popup_menu {
 				value = bind 'pm_colorSpace',
 				items = {
@@ -382,27 +382,27 @@ local function outputSection( f, props )
 					{ title = 'ProPhoto RGB', value = 'ProPhotoRGB' },
 				},
 			},
-			f:static_text { title = LOC '$$$/PresetMatrix/Dialog/BitDepth=8 bits/component (JPEG)' },
+			f:static_text { title = LOC '$$$/PresetProof/Dialog/BitDepth=8 bits/component (JPEG)' },
 		},
 		f:row {
 			visible = bind { key = 'pm_format', transform = isJpeg },
-			label( LOC '$$$/PresetMatrix/Dialog/Sharpening=Output sharpening:' ),
+			label( LOC '$$$/PresetProof/Dialog/Sharpening=Output sharpening:' ),
 			f:popup_menu {
 				value = bind 'pm_sharpening',
 				items = {
-					{ title = LOC '$$$/PresetMatrix/Dialog/Sharp/None=None', value = 'none' },
-					{ title = LOC '$$$/PresetMatrix/Dialog/Sharp/Low=Low (screen)', value = 'low' },
-					{ title = LOC '$$$/PresetMatrix/Dialog/Sharp/Standard=Standard (screen)', value = 'standard' },
-					{ title = LOC '$$$/PresetMatrix/Dialog/Sharp/High=High (screen)', value = 'high' },
+					{ title = LOC '$$$/PresetProof/Dialog/Sharp/None=None', value = 'none' },
+					{ title = LOC '$$$/PresetProof/Dialog/Sharp/Low=Low (screen)', value = 'low' },
+					{ title = LOC '$$$/PresetProof/Dialog/Sharp/Standard=Standard (screen)', value = 'standard' },
+					{ title = LOC '$$$/PresetProof/Dialog/Sharp/High=High (screen)', value = 'high' },
 				},
 			},
 		},
 		f:row {
 			visible = bind { key = 'pm_format', transform = isJpeg },
-			label( LOC '$$$/PresetMatrix/Dialog/Sizing=Size:' ),
+			label( LOC '$$$/PresetProof/Dialog/Sizing=Size:' ),
 			f:column( sizingRadios ),
 			f:checkbox {
-				title = LOC '$$$/PresetMatrix/Dialog/AllowUpscaling=Allow upscaling',
+				title = LOC '$$$/PresetProof/Dialog/AllowUpscaling=Allow upscaling',
 				value = bind 'pm_allowUpscaling',
 			},
 		},
@@ -412,23 +412,23 @@ local function outputSection( f, props )
 			f:spacer { width = share 'pm_labelWidth' },
 			f:column {
 				f:static_text {
-					title = LOC '$$$/PresetMatrix/Dialog/DngHelp=Native pixel dimensions, preset and Amount applied. No resizing, quality, color space or sharpening.',
+					title = LOC '$$$/PresetProof/Dialog/DngHelp=Native pixel dimensions, preset and Amount applied. No resizing, quality, color space or sharpening.',
 					width_in_chars = 60, height_in_lines = 2,
 				},
 				f:checkbox {
-					title = LOC '$$$/PresetMatrix/Dialog/DngOriginal=Export original, no edits (no preset, no strength)',
+					title = LOC '$$$/PresetProof/Dialog/DngOriginal=Export original, no edits (no preset, no strength)',
 					value = bind 'pm_dngExportOriginal',
 				},
 			},
 		},
 		f:row {
-			label( LOC '$$$/PresetMatrix/Dialog/Metadata=Metadata:' ),
+			label( LOC '$$$/PresetProof/Dialog/Metadata=Metadata:' ),
 			f:popup_menu {
 				value = bind 'pm_metadata',
 				items = {
-					{ title = LOC '$$$/PresetMatrix/Dialog/Meta/Minimal=Minimal (copyright, no location)', value = 'minimal' },
-					{ title = LOC '$$$/PresetMatrix/Dialog/Meta/Copyright=Copyright only', value = 'copyright' },
-					{ title = LOC '$$$/PresetMatrix/Dialog/Meta/All=All metadata', value = 'all' },
+					{ title = LOC '$$$/PresetProof/Dialog/Meta/Minimal=Minimal (copyright, no location)', value = 'minimal' },
+					{ title = LOC '$$$/PresetProof/Dialog/Meta/Copyright=Copyright only', value = 'copyright' },
+					{ title = LOC '$$$/PresetProof/Dialog/Meta/All=All metadata', value = 'all' },
 				},
 			},
 		},
@@ -440,16 +440,16 @@ local function destinationSection( f, props )
 		return f:static_text { title = text, alignment = 'right', width = share 'pm_labelWidth' }
 	end
 	return {
-		title = LOC '$$$/PresetMatrix/Dialog/Destination=Destination',
+		title = LOC '$$$/PresetProof/Dialog/Destination=Destination',
 		synopsis = bind 'pm_destination',
 		f:row {
-			label( LOC '$$$/PresetMatrix/Dialog/Folder=Folder:' ),
+			label( LOC '$$$/PresetProof/Dialog/Folder=Folder:' ),
 			f:edit_field { value = bind 'pm_destination', fill_horizontal = 1, width_in_chars = 40, immediate = true },
 			f:push_button {
-				title = LOC '$$$/PresetMatrix/Dialog/Choose=Choose...',
+				title = LOC '$$$/PresetProof/Dialog/Choose=Choose...',
 				action = function()
 					local result = LrDialogs.runOpenPanel {
-						title = LOC '$$$/PresetMatrix/Dialog/ChooseTitle=Destination folder',
+						title = LOC '$$$/PresetProof/Dialog/ChooseTitle=Destination folder',
 						canChooseFiles = false,
 						canChooseDirectories = true,
 						canCreateDirectories = true,
@@ -464,26 +464,26 @@ local function destinationSection( f, props )
 		f:row {
 			f:spacer { width = share 'pm_labelWidth' },
 			f:checkbox {
-				title = LOC '$$$/PresetMatrix/Dialog/DatedSubfolder=Dated subfolder (YYYY-MM-DD_PresetMatrix)',
+				title = LOC '$$$/PresetProof/Dialog/DatedSubfolder=Dated subfolder (YYYY-MM-DD_PresetProof)',
 				value = bind 'pm_datedSubfolder',
 			},
 		},
 		f:row {
-			label( LOC '$$$/PresetMatrix/Dialog/Collisions=Existing files:' ),
+			label( LOC '$$$/PresetProof/Dialog/Collisions=Existing files:' ),
 			f:popup_menu {
 				value = bind 'pm_collisionPolicy',
 				items = {
-					{ title = LOC '$$$/PresetMatrix/Dialog/Coll/Ask=Ask for each collision', value = 'ask' },
-					{ title = LOC '$$$/PresetMatrix/Dialog/Coll/Overwrite=Overwrite', value = 'overwrite' },
-					{ title = LOC '$$$/PresetMatrix/Dialog/Coll/Skip=Skip', value = 'skip' },
-					{ title = LOC '$$$/PresetMatrix/Dialog/Coll/Suffix=Add incremental suffix', value = 'suffix' },
+					{ title = LOC '$$$/PresetProof/Dialog/Coll/Ask=Ask for each collision', value = 'ask' },
+					{ title = LOC '$$$/PresetProof/Dialog/Coll/Overwrite=Overwrite', value = 'overwrite' },
+					{ title = LOC '$$$/PresetProof/Dialog/Coll/Skip=Skip', value = 'skip' },
+					{ title = LOC '$$$/PresetProof/Dialog/Coll/Suffix=Add incremental suffix', value = 'suffix' },
 				},
 			},
 		},
 		f:row {
 			f:spacer { width = share 'pm_labelWidth' },
 			f:checkbox {
-				title = LOC '$$$/PresetMatrix/Dialog/ReplaceSpaces=Replace spaces with underscores in file names',
+				title = LOC '$$$/PresetProof/Dialog/ReplaceSpaces=Replace spaces with underscores in file names',
 				value = bind 'pm_replaceSpaces',
 			},
 		},
@@ -492,43 +492,43 @@ end
 
 local function advancedSection( f, props )
 	return {
-		title = LOC '$$$/PresetMatrix/Dialog/Advanced=Advanced',
+		title = LOC '$$$/PresetProof/Dialog/Advanced=Advanced',
 		f:checkbox {
-			title = LOC '$$$/PresetMatrix/Dialog/FlatBase=Start every preset from Lightroom defaults (flat base, ignores the photo\'s own edit)',
+			title = LOC '$$$/PresetProof/Dialog/FlatBase=Start every preset from Lightroom defaults (flat base, ignores the photo\'s own edit)',
 			value = bind 'pm_flatBase',
 		},
 		f:checkbox {
-			title = LOC '$$$/PresetMatrix/Dialog/Preserve=Preserve selected technical corrections',
+			title = LOC '$$$/PresetProof/Dialog/Preserve=Preserve selected technical corrections',
 			value = bind 'pm_preserveCorrections',
 		},
 		f:row {
 			f:spacer { width = 20 },
 			f:column {
 				enabled = bind 'pm_preserveCorrections',
-				f:checkbox { title = LOC '$$$/PresetMatrix/Dialog/KeepDenoise=Denoise / noise reduction', value = bind 'pm_keepDenoise', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetMatrix/Dialog/KeepCA=Chromatic aberration', value = bind 'pm_keepChromaticAberration', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetMatrix/Dialog/KeepAI=AI corrections (when accessible through the SDK)', value = bind 'pm_keepAI', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetMatrix/Dialog/KeepLens=Lens corrections', value = bind 'pm_keepLens', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetMatrix/Dialog/KeepGeometry=Geometry (Upright, Transform, straightening)', value = bind 'pm_keepGeometry', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetMatrix/Dialog/KeepCrop=Crop', value = bind 'pm_keepCrop', enabled = bind 'pm_preserveCorrections' },
+				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepDenoise=Denoise / noise reduction', value = bind 'pm_keepDenoise', enabled = bind 'pm_preserveCorrections' },
+				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepCA=Chromatic aberration', value = bind 'pm_keepChromaticAberration', enabled = bind 'pm_preserveCorrections' },
+				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepAI=AI corrections (when accessible through the SDK)', value = bind 'pm_keepAI', enabled = bind 'pm_preserveCorrections' },
+				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepLens=Lens corrections', value = bind 'pm_keepLens', enabled = bind 'pm_preserveCorrections' },
+				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepGeometry=Geometry (Upright, Transform, straightening)', value = bind 'pm_keepGeometry', enabled = bind 'pm_preserveCorrections' },
+				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepCrop=Crop', value = bind 'pm_keepCrop', enabled = bind 'pm_preserveCorrections' },
 			},
 		},
 		f:row {
-			f:static_text { title = LOC '$$$/PresetMatrix/Dialog/LogDir=Log folder:' },
+			f:static_text { title = LOC '$$$/PresetProof/Dialog/LogDir=Log folder:' },
 			f:edit_field { value = bind 'pm_logDir', fill_horizontal = 1, width_in_chars = 36 },
 		},
 		f:static_text {
-			title = LOC '$$$/PresetMatrix/Dialog/LogDirHelp=Empty: Documents\\LR Preset Matrix\\logs',
+			title = LOC '$$$/PresetProof/Dialog/LogDirHelp=Empty: Documents\\Lightroom Preset Proof\\logs',
 			size = 'small',
 		},
 		f:checkbox {
-			title = LOC '$$$/PresetMatrix/Dialog/Verbose=Verbose logging',
+			title = LOC '$$$/PresetProof/Dialog/Verbose=Verbose logging',
 			value = bind 'pm_verbose',
 		},
 	}
 end
 
-function PresetMatrixDialog.sectionsForTopOfDialog( f, props )
+function PresetProofDialog.sectionsForTopOfDialog( f, props )
 	return {
 		presetSection( f, props ),
 		outputSection( f, props ),
@@ -538,7 +538,7 @@ function PresetMatrixDialog.sectionsForTopOfDialog( f, props )
 end
 
 --- Selected preset records (with Amount detection) for the engine.
-function PresetMatrixDialog.resolveSelectedPresets( props )
+function PresetProofDialog.resolveSelectedPresets( props )
 	if #state.tree == 0 then
 		local tree = PresetLibrary.list()
 		state.tree = tree
@@ -557,4 +557,4 @@ function PresetMatrixDialog.resolveSelectedPresets( props )
 	return result, missing
 end
 
-return PresetMatrixDialog
+return PresetProofDialog

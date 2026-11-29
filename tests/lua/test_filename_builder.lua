@@ -9,9 +9,9 @@ T.eq( FB.build { basename = 'A', presetName = 'JC_Vivid', strength = 200, output
 T.eq( FB.build { basename = 'A', presetName = 'P', strength = 100, outputFormat = 'JPEG', sizingMode = 'longEdge', longEdge = 3840, renderedAtNative = true }, 'A-P-w100-native.jpg', 'no upscaling -> native' )
 T.eq( FB.build { basename = 'A', outputFormat = 'ORIGINAL', sourceExtension = 'DNG' }, 'A-original.dng', 'original' )
 
--- Adaptive presets: "Adaptatif-" before the preset name
-T.eq( FB.build { basename = 'lesson01-0009-2', presetName = 'Geometric Swirl', strength = 100, outputFormat = 'JPEG', sizingMode = 'native', replaceSpaces = true, adaptive = true }, 'lesson01-0009-2-Adaptatif-Geometric_Swirl-w100-native.jpg', 'adaptive native' )
-T.eq( FB.build { basename = 'A', presetName = 'Blue Drama', strength = 50, outputFormat = 'DNG', adaptive = true }, 'A-Adaptatif-Blue Drama-w050.dng', 'adaptive dng' )
+-- Adaptive presets: "Adaptive-" before the preset name
+T.eq( FB.build { basename = 'lesson01-0009-2', presetName = 'Geometric Swirl', strength = 100, outputFormat = 'JPEG', sizingMode = 'native', replaceSpaces = true, adaptive = true }, 'lesson01-0009-2-Adaptive-Geometric_Swirl-w100-native.jpg', 'adaptive native' )
+T.eq( FB.build { basename = 'A', presetName = 'Blue Drama', strength = 50, outputFormat = 'DNG', adaptive = true }, 'A-Adaptive-Blue Drama-w050.dng', 'adaptive dng' )
 T.eq( FB.build { basename = 'A', presetName = 'P', strength = 100, outputFormat = 'JPEG', sizingMode = 'native', adaptive = false }, 'A-P-w100-native.jpg', 'not adaptive' )
 T.eq( FB.build { basename = 'A', outputFormat = 'ORIGINAL', sourceExtension = 'DNG', adaptive = true }, 'A-original.dng', 'original ignores adaptive' )
 

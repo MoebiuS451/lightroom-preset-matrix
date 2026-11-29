@@ -1,5 +1,5 @@
 --[[----------------------------------------------------------------------------
-PresetMatrixEngine.lua
+PresetProofEngine.lua
 Runs inside processRenderedPhotos:
   - skips Lightroom's own renditions of the selected photos (the plug-in
     renders its own matrix through work copies);
@@ -30,13 +30,13 @@ local JobRenderer = require 'JobRenderer'
 local Json = require 'Json'
 local Logger = require 'Logger'
 local OutputSettings = require 'OutputSettings'
-local PresetMatrixDialog = require 'PresetMatrixDialog'
+local PresetProofDialog = require 'PresetProofDialog'
 local VirtualCopyManager = require 'VirtualCopyManager'
 local VirtualCopyPlan = require 'VirtualCopyPlan'
 
-local PresetMatrixEngine = {}
+local PresetProofEngine = {}
 
-PresetMatrixEngine.VERSION = About.VERSION
+PresetProofEngine.VERSION = About.VERSION
 
 local COLLISION_LABELS = {
 	ask = 'Ask for each collision',
@@ -65,7 +65,7 @@ local function finalDestination( props )
 	local dest = props.pm_destination
 	if props.pm_datedSubfolder then
 		local day = LrDate.timeToUserFormat( LrDate.currentTime(), '%Y-%m-%d' )
-		dest = LrPathUtils.child( dest, day .. '_PresetMatrix' )
+		dest = LrPathUtils.child( dest, day .. '_PresetProof' )
 	end
 	return dest
 end
@@ -116,7 +116,7 @@ local run
 -- runs in a task of its own, so that its LrExportSession calls are never
 -- nested inside this export (a nested session stalled and failed in test).
 -- Only one matrix runs at a time.
-function PresetMatrixEngine.processRenderedPhotos( functionContext, exportContext )
+function PresetProofEngine.processRenderedPhotos( functionContext, exportContext )
 	local session = exportContext.exportSession
 	local photos, photosById = {}, {}
 	for photo in session:photosToExport() do
@@ -127,8 +127,8 @@ function PresetMatrixEngine.processRenderedPhotos( functionContext, exportContex
 		session:removePhoto( photo )
 	end
 
-	if PresetMatrixEngine.running then
-		LrDialogs.message( 'LR Preset Matrix Export',
+	if PresetProofEngine.running then
+		LrDialogs.message( 'Lightroom Preset Proof',
 			'A matrix export is already running. Wait for its end or cancel it (progress bar, top left).', 'warning' )
 		return
 	end
@@ -139,18 +139,18 @@ function PresetMatrixEngine.processRenderedPhotos( functionContext, exportContex
 		props[ field.key ] = exportContext.propertyTable[ field.key ]
 	end
 
-	PresetMatrixEngine.running = true
+	PresetProofEngine.running = true
 	LrTasks.startAsyncTask( function()
-		LrFunctionContext.callWithContext( 'LR Preset Matrix', function( context )
-			context:addCleanupHandler( function() PresetMatrixEngine.running = false end )
+		LrFunctionContext.callWithContext( 'Lightroom Preset Proof', function( context )
+			context:addCleanupHandler( function() PresetProofEngine.running = false end )
 			local shared = {}
-			local progress = LrProgressScope { title = 'LR Preset Matrix', functionContext = context }
+			local progress = LrProgressScope { title = 'Lightroom Preset Proof', functionContext = context }
 			local ok, err = LrTasks.pcall( run, props, photos, photosById, progress, shared )
 			if not ok then
 				if shared.logger then
 					shared.logger:error( 'Unexpected error at stage "' .. tostring( shared.stage ) .. '": ' .. tostring( err ) )
 				end
-				LrDialogs.message( 'LR Preset Matrix Export',
+				LrDialogs.message( 'Lightroom Preset Proof',
 					string.format( 'Unexpected error at stage "%s":\n%s', tostring( shared.stage ), tostring( err ) ), 'critical' )
 			end
 		end )
@@ -160,10 +160,10 @@ end
 run = function( props, photos, photosById, progress, shared )
 	local logger, logErr = Logger.open( props.pm_logDir, props.pm_verbose )
 	if not logger then
-		LrDialogs.message( 'LR Preset Matrix Export', 'Cannot open the log: ' .. tostring( logErr ), 'critical' )
+		LrDialogs.message( 'Lightroom Preset Proof', 'Cannot open the log: ' .. tostring( logErr ), 'critical' )
 		return
 	end
-	logger:info( 'LR Preset Matrix Export ' .. PresetMatrixEngine.VERSION .. ', matrix export' )
+	logger:info( 'Lightroom Preset Proof ' .. PresetProofEngine.VERSION .. ', matrix export' )
 	shared.logger = logger
 	local function stage( name )
 		shared.stage = name
@@ -186,7 +186,7 @@ run = function( props, photos, photosById, progress, shared )
 		local message = string.format( '%d of %d photo(s) could not be read: %s',
 			#unreadable, #photos, unreadable[ 1 ] )
 		logger:error( message )
-		LrDialogs.message( LOC '$$$/PresetMatrix/Engine/Rejected=Export rejected', message, 'critical' )
+		LrDialogs.message( LOC '$$$/PresetProof/Engine/Rejected=Export rejected', message, 'critical' )
 		return
 	end
 	stage( 'check leftover work copies' )
@@ -201,12 +201,12 @@ run = function( props, photos, photosById, progress, shared )
 			.. 'Deselect them, or remove them: Library Filter, Kind = virtual copies, Text: Copy Name contains "%s", '
 			.. 'then Photo > Remove Photos.', leftovers, VirtualCopyPlan.WORK_COPY_NAME, VirtualCopyPlan.WORK_COPY_NAME )
 		logger:error( message )
-		LrDialogs.message( LOC '$$$/PresetMatrix/Engine/Rejected=Export rejected', message, 'critical' )
+		LrDialogs.message( LOC '$$$/PresetProof/Engine/Rejected=Export rejected', message, 'critical' )
 		return
 	end
 
 	stage( 'resolve presets' )
-	local presets, missing = PresetMatrixDialog.resolveSelectedPresets( props )
+	local presets, missing = PresetProofDialog.resolveSelectedPresets( props )
 	logger:info( string.format( 'Presets selected: %d, missing: %d', #presets, #missing ) )
 	local adaptiveNames = {}
 	for _, p in ipairs( presets ) do
@@ -241,7 +241,7 @@ run = function( props, photos, photosById, progress, shared )
 	for _, w in ipairs( plan.warnings ) do logger:warn( w ) end
 	if #plan.errors > 0 then
 		for _, e in ipairs( plan.errors ) do logger:error( e ) end
-		LrDialogs.message( LOC '$$$/PresetMatrix/Engine/Rejected=Export rejected',
+		LrDialogs.message( LOC '$$$/PresetProof/Engine/Rejected=Export rejected',
 			bulletList( plan.errors, 12 ), 'critical' )
 		return
 	end
@@ -287,8 +287,8 @@ run = function( props, photos, photosById, progress, shared )
 
 	local manifestPath = logger:sessionFile( '-manifest.json' )
 	local manifest = {
-		tool = 'LR Preset Matrix Export',
-		version = PresetMatrixEngine.VERSION,
+		tool = 'Lightroom Preset Proof',
+		version = PresetProofEngine.VERSION,
 		author = About.AUTHOR,
 		created = LrDate.timeToW3CDate( LrDate.currentTime() ),
 		summary = plan.summary,
@@ -316,13 +316,13 @@ run = function( props, photos, photosById, progress, shared )
 	local ok, writeErr = Logger.writeFile( manifestPath, Json.encode( manifest, true ) )
 	if not ok then
 		logger:error( 'Cannot write manifest: ' .. tostring( writeErr ) )
-		LrDialogs.message( 'LR Preset Matrix Export', 'Cannot write the job manifest: ' .. tostring( writeErr ), 'critical' )
+		LrDialogs.message( 'Lightroom Preset Proof', 'Cannot write the job manifest: ' .. tostring( writeErr ), 'critical' )
 		return
 	end
 	logger:info( 'Manifest written: ' .. manifestPath )
 
 	if plan.summary.output_format == 'ORIGINAL' then
-		LrDialogs.message( LOC '$$$/PresetMatrix/Engine/PlanOnly=Job planned, nothing rendered',
+		LrDialogs.message( LOC '$$$/PresetProof/Engine/PlanOnly=Job planned, nothing rendered',
 			string.format( '%d file(s) planned. Manifest:\n%s\n\nCopying original files is not implemented yet.',
 				plan.summary.rendition_count, manifestPath ),
 			'info' )
@@ -337,7 +337,7 @@ run = function( props, photos, photosById, progress, shared )
 	local renderer = JobRenderer.new( props, plan.summary.destination, policy, logger )
 	local sourceIds = VirtualCopyPlan.sources( plan.jobs )
 	local total = plan.summary.rendition_count
-	progress:setCaption( LOC( '$$$/PresetMatrix/Engine/Jobs=Exporting ^1 rendition(s)', total ) )
+	progress:setCaption( LOC( '$$$/PresetProof/Engine/Jobs=Exporting ^1 rendition(s)', total ) )
 	local consecutiveFailures = 0
 	local MAX_CONSECUTIVE_FAILURES = 3
 
@@ -437,12 +437,12 @@ run = function( props, photos, photosById, progress, shared )
 	local body = string.format( '%d done, %d skipped, %d failed.\nDestination: %s%s',
 		counts.done, counts.skipped, counts.failed, tostring( plan.summary.destination ), removal )
 	if #errors > 0 then
-		LrDialogs.message( LOC '$$$/PresetMatrix/Engine/Failed=Export finished with errors',
+		LrDialogs.message( LOC '$$$/PresetProof/Engine/Failed=Export finished with errors',
 			body .. '\n\n' .. bulletList( errors, 6 ) .. '\n\nLog and manifest:\n' .. manifestPath, 'critical' )
 		return
 	end
-	LrDialogs.message( LOC '$$$/PresetMatrix/Engine/Done=Export finished',
+	LrDialogs.message( LOC '$$$/PresetProof/Engine/Done=Export finished',
 		body .. '\n\nManifest:\n' .. manifestPath, 'info' )
 end
 
-return PresetMatrixEngine
+return PresetProofEngine

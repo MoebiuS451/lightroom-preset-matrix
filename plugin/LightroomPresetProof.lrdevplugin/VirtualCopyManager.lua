@@ -157,7 +157,7 @@ local function applyReset( self, entry, method )
 			return false
 		end
 	elseif method == 'snapshot+gate' then
-		write( self, 'LR Preset Matrix: reset', function()
+		write( self, 'Lightroom Preset Proof: reset', function()
 			copy:applyDevelopSnapshot( entry.snapshotId )
 		end )
 	else
@@ -169,8 +169,8 @@ local function applyReset( self, entry, method )
 		for k, v in pairs( copy:getDevelopSettings() ) do
 			if entry.baseSettings[ k ] == nil and type( v ) == 'table' then settings[ k ] = {} end
 		end
-		write( self, 'LR Preset Matrix: reset (settings)', function()
-			copy:applyDevelopSettings( settings, 'LR Preset Matrix: reset' )
+		write( self, 'Lightroom Preset Proof: reset (settings)', function()
+			copy:applyDevelopSettings( settings, 'Lightroom Preset Proof: reset' )
 		end )
 	end
 	return waitForState( copy, entry.baseTrace )
@@ -309,7 +309,7 @@ function VirtualCopyManager:createWorkCopies( sourceIds, photosById )
 		end
 
 		if #newCopies > 0 then
-			write( self, 'LR Preset Matrix: work copies', function()
+			write( self, 'Lightroom Preset Proof: work copies', function()
 				for _, copy in ipairs( newCopies ) do
 					-- the Copy Name passed to createVirtualCopies is not documented as kept:
 					-- set it explicitly, it is what the user filters on
@@ -320,16 +320,16 @@ function VirtualCopyManager:createWorkCopies( sourceIds, photosById )
 				resetToDefaults( self, newCopies )
 				-- kept corrections go into the base too: adaptive presets then see the
 				-- denoised / cropped / straightened image
-				write( self, 'LR Preset Matrix: flat base corrections', function()
+				write( self, 'Lightroom Preset Proof: flat base corrections', function()
 					for _, copy in ipairs( newCopies ) do
 						local k = keptById[ copy.localIdentifier ]
 						if k and #k.keys > 0 then
-							copy:applyDevelopSettings( k.kept, 'LR Preset Matrix: kept corrections' )
+							copy:applyDevelopSettings( k.kept, 'Lightroom Preset Proof: kept corrections' )
 						end
 					end
 				end )
 			end
-			write( self, 'LR Preset Matrix: base snapshot', function()
+			write( self, 'Lightroom Preset Proof: base snapshot', function()
 				for _, copy in ipairs( newCopies ) do
 					copy:createDevelopSnapshot( VirtualCopyPlan.BASE_SNAPSHOT, true )
 				end
@@ -390,7 +390,7 @@ function VirtualCopyManager:prepareJob( job )
 	-- 1. back to "PM base", checked (resetToBase).
 	resetToBase( self, entry, job )
 	-- 2. preset alone (job.amount nil = preset without native Amount, applied at 100)
-	write( self, 'LR Preset Matrix: preset', function()
+	write( self, 'Lightroom Preset Proof: preset', function()
 		copy:applyDevelopPreset( preset, nil, job.amount, false )
 	end )
 	-- 3. AI update in its own step, once the preset is committed: adaptive masks
@@ -400,7 +400,7 @@ function VirtualCopyManager:prepareJob( job )
 	-- Only for adaptive presets (AI masks in the preset file, PresetStrength.countAIMasks).
 	if job.adaptive then
 		LrTasks.sleep( 0.2 )
-		write( self, 'LR Preset Matrix: AI update', function()
+		write( self, 'Lightroom Preset Proof: AI update', function()
 			copy:updateAISettings()
 		end )
 	end
@@ -408,8 +408,8 @@ function VirtualCopyManager:prepareJob( job )
 	self.logger:info( string.format( '  after preset%s: %s', job.adaptive and ' + AI update' or '',
 		trace( copy:getDevelopSettings() ) ) )
 	if #entry.keptKeys > 0 then
-		write( self, 'LR Preset Matrix: kept corrections', function()
-			copy:applyDevelopSettings( entry.kept, 'LR Preset Matrix: kept corrections' )
+		write( self, 'Lightroom Preset Proof: kept corrections', function()
+			copy:applyDevelopSettings( entry.kept, 'Lightroom Preset Proof: kept corrections' )
 		end )
 	end
 	job.virtual_copy_id = copy.localIdentifier

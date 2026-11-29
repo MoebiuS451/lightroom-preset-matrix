@@ -1,7 +1,7 @@
 --[[----------------------------------------------------------------------------
 Logger.lua
 Session log written to a plain text file in the log directory chosen by the
-user (default: Documents\LR Preset Matrix\logs). Also mirrors to LrLogger when
+user (default: Documents\Lightroom Preset Proof\logs). Also mirrors to LrLogger when
 verbose logging is enabled. No network, no telemetry.
 ------------------------------------------------------------------------------]]
 
@@ -16,7 +16,7 @@ Logger.__index = Logger
 --- Default folder for logs, manifests and reports.
 function Logger.defaultDirectory()
 	local documents = LrPathUtils.getStandardFilePath( 'documents' )
-	return LrPathUtils.child( LrPathUtils.child( documents, 'LR Preset Matrix' ), 'logs' )
+	return LrPathUtils.child( LrPathUtils.child( documents, 'Lightroom Preset Proof' ), 'logs' )
 end
 
 --- Opens a session logger.
@@ -38,10 +38,10 @@ function Logger.open( dir, verbose )
 		dir = dir,
 		stamp = stamp,
 		verbose = verbose == true,
-		path = LrPathUtils.child( dir, 'preset-matrix-' .. stamp .. '.log' ),
+		path = LrPathUtils.child( dir, 'preset-proof-' .. stamp .. '.log' ),
 	}, Logger )
 	if self.verbose then
-		self.sdkLogger = LrLogger( 'LRPresetMatrix' )
+		self.sdkLogger = LrLogger( 'LightroomPresetProof' )
 		self.sdkLogger:enable( 'logfile' )
 	end
 	self:info( 'Log opened: ' .. self.path )
@@ -50,7 +50,7 @@ end
 
 --- Returns a sibling file path sharing this session's timestamp.
 function Logger:sessionFile( suffix )
-	return LrPathUtils.child( self.dir, 'preset-matrix-' .. self.stamp .. suffix )
+	return LrPathUtils.child( self.dir, 'preset-proof-' .. self.stamp .. suffix )
 end
 
 function Logger:write( level, message )
@@ -70,7 +70,7 @@ function Logger:write( level, message )
 	else
 		self.lost = ( self.lost or 0 ) + 1
 		if not self.sdkLogger then
-			self.sdkLogger = LrLogger( 'LRPresetMatrix' )
+			self.sdkLogger = LrLogger( 'LightroomPresetProof' )
 			self.sdkLogger:enable( 'logfile' )
 		end
 	end

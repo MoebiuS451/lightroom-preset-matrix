@@ -3,11 +3,11 @@
 ## Layout
 
 ```
-plugin/LRPresetMatrix.lrdevplugin/
+plugin/LightroomPresetProof.lrdevplugin/
   Info.lua                  plug-in manifest
   ExportServiceProvider.lua export service definition (hides Lightroom's sections)
-  PresetMatrixDialog.lua    export dialog sections (UI only)
-  PresetMatrixEngine.lua    processRenderedPhotos: plan, preflight, manifest, job loop
+  PresetProofDialog.lua    export dialog sections (UI only)
+  PresetProofEngine.lua    processRenderedPhotos: plan, preflight, manifest, job loop
   VirtualCopyManager.lua    work copies, reset, preset + Amount, kept corrections
   VirtualCopyPlan.lua       work copy name, copy batches, removal check (pure)
   CorrectionFilter.lua      develop keys kept per correction category (pure)
@@ -52,7 +52,7 @@ Pure modules import nothing from Lightroom and run under any Lua 5.1.
 Syntax, with the compiler shipped in the SDK:
 
 ```powershell
-Get-ChildItem plugin\LRPresetMatrix.lrdevplugin\*.lua | ForEach-Object { & "C:\App\LrC-SDK-16.0\Lua Compiler\win\luac.exe" -p $_.FullName }
+Get-ChildItem plugin\LightroomPresetProof.lrdevplugin\*.lua | ForEach-Object { & "C:\App\LrC-SDK-16.0\Lua Compiler\win\luac.exe" -p $_.FullName }
 ```
 
 Unit tests, from the repository root, with any Lua 5.1 interpreter:

@@ -11,12 +11,12 @@ return {
 	sectionsForTopOfDialog = function( f, _ )
 		return {
 			{
-				title = LOC '$$$/PresetMatrix/About/Title=About LR Preset Matrix Export',
+				title = LOC '$$$/PresetProof/About/Title=About Lightroom Preset Proof',
 				f:column {
 					spacing = f:label_spacing(),
-					f:static_text { title = 'LR Preset Matrix Export ' .. About.VERSION, font = '<system/bold>' },
-					f:static_text { title = LOC( '$$$/PresetMatrix/About/Author=Author: ^1', About.AUTHOR ) },
-					f:static_text { title = LOC '$$$/PresetMatrix/About/Privacy=No telemetry, no network call, no upload of photos or presets.' },
+					f:static_text { title = 'Lightroom Preset Proof ' .. About.VERSION, font = '<system/bold>' },
+					f:static_text { title = LOC( '$$$/PresetProof/About/Author=Author: ^1', About.AUTHOR ) },
+					f:static_text { title = LOC '$$$/PresetProof/About/Privacy=No telemetry, no network call, no upload of photos or presets.' },
 				},
 			},
 		}
