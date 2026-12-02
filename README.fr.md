@@ -1,11 +1,15 @@
 # Lightroom Preset Proof
+[![Version](https://img.shields.io/github/v/release/MoebiuS451/lightroom-preset-proof?label=version)](https://github.com/MoebiuS451/lightroom-preset-proof/releases/latest)
+[![Téléchargements](https://img.shields.io/github/downloads/MoebiuS451/lightroom-preset-proof/total?label=t%C3%A9l%C3%A9chargements)](https://github.com/MoebiuS451/lightroom-preset-proof/releases)
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-yellow.svg)](LICENSE)
+[![Open source](https://img.shields.io/badge/Open%20source-oui-brightgreen.svg)](https://github.com/MoebiuS451/lightroom-preset-proof)
 [![Lightroom Classic](https://img.shields.io/badge/Lightroom%20Classic-16.0%2B-31a8ff.svg)](#installation)
-[![Version](https://img.shields.io/badge/version-0.1.3.15-blue.svg)](CHANGELOG.md)
-[![Lua](https://img.shields.io/badge/Lua-plug--in%20SDK-000080.svg)](docs/DEVELOPER.md)
-[![Langues](https://img.shields.io/badge/interface-FR%20%7C%20EN-555.svg)](#ce-quil-fait)
+[![Presets adaptatifs](https://img.shields.io/badge/presets%20adaptatifs-masques%20IA-8a5cf6.svg)](#presets-adaptatifs-et-rendu-de-référence)
+[![Plateforme](https://img.shields.io/badge/test%C3%A9%20sous-Windows-0078d4.svg)](#installation)
+[![Interface](https://img.shields.io/badge/interface-FR%20%7C%20EN-555.svg)](#ce-quil-fait)
+[![Confidentialité](https://img.shields.io/badge/confidentialit%C3%A9-ni%20r%C3%A9seau%2C%20ni%20t%C3%A9l%C3%A9m%C3%A9trie-2f7d4f.svg)](#confidentialité)
 
-*Une photo × tous les presets × toutes les intensités, en un seul export.* Un plug-in d'export pour Lightroom Classic.
+*Une photo × tous les presets × toutes les intensités, en un seul export.* Un plug-in d'export pour Lightroom Classic, par Olivier BERTHIER.
 
 [English](README.md) | Français
 
@@ -30,14 +34,16 @@ Choisir un preset, c'est l'essayer sur ses propres photos, un clic à la fois, e
 
 Prérequis : Lightroom Classic 16.0 ou plus récent. Testé sous Windows ; le plug-in n'a pas de code propre à Windows, mais macOS n'a pas été testé.
 
-1. Télécharger **`LightroomPresetProof-<version>.zip`** depuis la [dernière version publiée](https://github.com/MoebiuS451/lightroom-preset-proof/releases/latest), puis l'extraire.
-2. Ranger le dossier extrait **`LightroomPresetProof.lrdevplugin`** là où vous gardez vos plug-ins Lightroom, par exemple `Documents\Lightroom plug-ins`. Lightroom l'utilise sur place : ne plus le déplacer ensuite.
-3. Dans Lightroom : *File > Plug-in Manager* (Fichier > Gestionnaire de modules externes), **Add** (Ajouter), sélectionner le dossier `LightroomPresetProof.lrdevplugin`, puis **Add Plug-in**.
+1. Télécharger **`LightroomPresetProof-<version>.zip`** depuis la [dernière version publiée](https://github.com/MoebiuS451/lightroom-preset-proof/releases/latest) (lien direct vers la version actuelle : [LightroomPresetProof-0.1.3.15.zip](https://github.com/MoebiuS451/lightroom-preset-proof/releases/download/v0.1.3.15/LightroomPresetProof-0.1.3.15.zip)), puis l'extraire.
+2. Ranger le dossier extrait **`LightroomPresetProof.lrdevplugin`** où vous voulez, idéalement avec vos autres plug-ins Lightroom (DxO, Topaz et compagnie). Lightroom l'utilise sur place : ne plus le déplacer ensuite.
+3. Dans Lightroom Classic : *File > Plug-in Manager* (Fichier > Gestionnaire de modules externes), **Add** (Ajouter), aller chercher le dossier `LightroomPresetProof.lrdevplugin`, le sélectionner, puis **Add Plug-in**.
 4. **Lightroom Preset Proof** apparaît avec le statut *Installed and running* : cliquer sur **Done** (Terminé).
 
 **Mise à jour** : remplacer le dossier par le nouveau, puis dans *File > Plug-in Manager*, sélectionner le plug-in et cliquer sur **Reload Plug-in**. **Désinstallation** : *File > Plug-in Manager*, sélectionner le plug-in, **Remove**.
 
 ## Mode d'emploi
+
+**Commencer petit** : un premier essai avec une ou deux photos et une dizaine de presets montre la vitesse de votre machine, presets adaptatifs compris, avant de lancer de gros ensembles (100 presets × 3 intensités × 5 photos font 1 500 rendus).
 
 1. Dans la Bibliothèque, sélectionner une ou plusieurs photos. Elles doivent être visibles dans la grille courante. Les copies virtuelles sont acceptées.
 2. *File > Export* (Fichier > Exporter), puis choisir **Preset Proof** dans la liste *Export To* en haut de la fenêtre.
@@ -92,6 +98,8 @@ Le SDK de Lightroom ne permet pas de supprimer une copie virtuelle : le plug-in 
 2. *Text* : *Copy Name* contient `temp-export`.
 3. Tout sélectionner, puis *Photo > Remove Photos*. Retirer une copie virtuelle ne retire jamais sa photo maîtresse.
 
+![Le filtre de la Bibliothèque réglé sur Copy Name contient « temp-export » : seules les quatre copies de travail s'affichent](docs/remove-work-copies.jpg)
+
 L'export suivant refuse une sélection qui contient encore des copies `temp-export`.
 
 ## Noms de fichiers
@@ -112,6 +120,10 @@ L'intensité s'écrit toujours sur trois chiffres : `w050`, `w100`, `w150`, `w20
 - Le JPEG est en 8 bits par composante (limite de Lightroom).
 - Les métadonnées « minimales » correspondent à l'option *Copyright only* de Lightroom, plus le retrait de la localisation.
 - L'option DNG « exporter l'original sans retouche » est prévue, pas encore rendue.
+
+## À venir
+
+Une version en Rust pour LightCraft suivra.
 
 ## Confidentialité
 

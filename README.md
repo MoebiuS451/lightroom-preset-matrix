@@ -1,11 +1,15 @@
 # Lightroom Preset Proof
+[![Release](https://img.shields.io/github/v/release/MoebiuS451/lightroom-preset-proof?label=release)](https://github.com/MoebiuS451/lightroom-preset-proof/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MoebiuS451/lightroom-preset-proof/total?label=downloads)](https://github.com/MoebiuS451/lightroom-preset-proof/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Open Source](https://img.shields.io/badge/Open%20Source-yes-brightgreen.svg)](https://github.com/MoebiuS451/lightroom-preset-proof)
 [![Lightroom Classic](https://img.shields.io/badge/Lightroom%20Classic-16.0%2B-31a8ff.svg)](#install)
-[![Version](https://img.shields.io/badge/version-0.1.3.15-blue.svg)](CHANGELOG.md)
-[![Lua](https://img.shields.io/badge/Lua-SDK%20plug--in-000080.svg)](docs/DEVELOPER.md)
-[![Languages](https://img.shields.io/badge/interface-EN%20%7C%20FR-555.svg)](#what-it-does)
+[![Adaptive presets](https://img.shields.io/badge/adaptive%20presets-AI%20masks-8a5cf6.svg)](#adaptive-presets-and-the-reference-render)
+[![Platform](https://img.shields.io/badge/tested%20on-Windows-0078d4.svg)](#install)
+[![Interface](https://img.shields.io/badge/interface-EN%20%7C%20FR-555.svg)](#what-it-does)
+[![Privacy](https://img.shields.io/badge/privacy-no%20network%2C%20no%20telemetry-2f7d4f.svg)](#privacy)
 
-*One photo × every preset × every strength, in one export.* A Lightroom Classic export plug-in.
+*One photo × every preset × every strength, in one export.* A Lightroom Classic export plug-in, by Olivier BERTHIER.
 
 English | [Français](README.fr.md)
 
@@ -30,14 +34,16 @@ Choosing a preset means trying it on your own photos, one click at a time, and t
 
 Requirements: Lightroom Classic 16.0 or later. Tested on Windows; the plug-in has no Windows-only code, but macOS is untested.
 
-1. Download **`LightroomPresetProof-<version>.zip`** from the [latest release](https://github.com/MoebiuS451/lightroom-preset-proof/releases/latest), and extract it.
-2. Move the extracted **`LightroomPresetProof.lrdevplugin`** folder where you keep your Lightroom plug-ins, for instance `Documents\Lightroom plug-ins`. Lightroom uses it in place: do not move it afterwards.
-3. In Lightroom: *File > Plug-in Manager*, **Add**, select the `LightroomPresetProof.lrdevplugin` folder, then **Add Plug-in**.
+1. Download **`LightroomPresetProof-<version>.zip`** from the [latest release](https://github.com/MoebiuS451/lightroom-preset-proof/releases/latest) (direct link to the current version: [LightroomPresetProof-0.1.3.15.zip](https://github.com/MoebiuS451/lightroom-preset-proof/releases/download/v0.1.3.15/LightroomPresetProof-0.1.3.15.zip)), and extract it.
+2. Put the extracted **`LightroomPresetProof.lrdevplugin`** folder anywhere you like, ideally next to your other Lightroom plug-ins (DxO, Topaz and co). Lightroom uses it in place: do not move it afterwards.
+3. In Lightroom Classic: *File > Plug-in Manager*, **Add**, go and find the `LightroomPresetProof.lrdevplugin` folder, select it, then **Add Plug-in**.
 4. **Lightroom Preset Proof** is listed as *Installed and running*: click **Done**.
 
 **Update**: replace the folder with the new one, then in *File > Plug-in Manager* select the plug-in and click **Reload Plug-in**. **Uninstall**: *File > Plug-in Manager*, select the plug-in, **Remove**.
 
 ## How to use
+
+**Start small**: a first run with one or two photos and about ten presets shows how fast your machine goes, adaptive presets included, before you launch big batches (100 presets × 3 strengths × 5 photos is 1,500 renders).
 
 1. In the Library, select one or more photos. They must be visible in the current grid. Virtual copies are accepted.
 2. *File > Export*, then choose **Preset Proof** in the *Export To* list at the top of the window.
@@ -92,6 +98,8 @@ The Lightroom SDK cannot delete a virtual copy, so the plug-in names its work co
 2. *Text*: *Copy Name* contains `temp-export`.
 3. Select all, then *Photo > Remove Photos*. Removing a virtual copy never removes its master photo.
 
+![The Library Filter set to Copy Name contains "temp-export": only the four work copies are shown](docs/remove-work-copies.jpg)
+
 The next export refuses a selection that still holds `temp-export` copies.
 
 ## File names
@@ -112,6 +120,10 @@ The strength is always three digits: `w050`, `w100`, `w150`, `w200`.
 - JPEG is 8 bits per component (a Lightroom limit).
 - "Minimal" metadata is Lightroom's *Copyright only* option, plus location removal.
 - The DNG option "export the original without edits" is planned, not rendered yet.
+
+## Coming next
+
+A Rust version for LightCraft will follow.
 
 ## Privacy
 
