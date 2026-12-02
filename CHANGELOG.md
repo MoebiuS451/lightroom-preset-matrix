@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3.16 — 2026-12-02 (build iteration, to test in Lightroom)
+
+- Shown as **MoebiuS Preset Proof** in the Export To menu and the Plug-in Manager (Olivier), so the
+  author's plug-ins stay grouped apart from DxO and the others. The plug-in identifier
+  (`fr.apex.lightroom.presetproof`) does not change: no reinstall, export presets kept.
+- Fixed: the `pm_logDir` field was commented out by the line above it in `OutputSettings.FIELDS`,
+  so a custom log folder was not saved with export presets.
+
 ## 0.1.3.15 — 2026-12-02 (build iteration, to test in Lightroom)
 
 - **Reference render** (Olivier): with at least one adaptive preset selected, one extra render per
