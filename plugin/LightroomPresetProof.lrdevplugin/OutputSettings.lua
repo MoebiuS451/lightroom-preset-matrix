@@ -34,7 +34,8 @@ OutputSettings.FIELDS = {
 	{ key = 'pm_keepCrop', default = true },             -- crop rectangle, aspect, straightening
 	{ key = 'pm_keepRemove', default = true },
 	{ key = 'pm_keepHDR', default = true },
-	{ key = 'pm_exportReference', default = true },      -- starting point render with adaptive presets	{ key = 'pm_logDir', default = '' },                -- '' = default log folder
+	{ key = 'pm_exportReference', default = true },      -- starting point render with adaptive presets
+	{ key = 'pm_logDir', default = '' },                -- '' = default log folder
 	{ key = 'pm_verbose', default = false },
 }
 
