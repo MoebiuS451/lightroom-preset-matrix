@@ -13,7 +13,7 @@
 
 [English](README.md) | Français
 
-![Une photo aérienne passée dans neuf presets de développement, Caravaggio à 100 % et 200 % côte à côte](docs/preview.jpg)
+![Une photo aérienne passée dans neuf presets de développement, Caravaggio à 100 % et 200 % côte à côte](https://raw.githubusercontent.com/MoebiuS451/lightroom-preset-proof/master/docs/preview.jpg)
 
 *Une photo aérienne, neuf des rendus d'un seul export : noir et blanc, peinture, cinéma, et le même preset à deux intensités (Caravaggio, rangée du milieu).*
 
@@ -98,7 +98,7 @@ Le SDK de Lightroom ne permet pas de supprimer une copie virtuelle : le plug-in 
 2. *Text* : *Copy Name* contient `temp-export`.
 3. Tout sélectionner, puis *Photo > Remove Photos*. Retirer une copie virtuelle ne retire jamais sa photo maîtresse.
 
-![Le filtre de la Bibliothèque réglé sur Copy Name contient « temp-export » : seules les quatre copies de travail s'affichent](docs/remove-work-copies.jpg)
+![Le filtre de la Bibliothèque réglé sur Copy Name contient « temp-export » : seules les quatre copies de travail s'affichent](https://raw.githubusercontent.com/MoebiuS451/lightroom-preset-proof/master/docs/remove-work-copies.jpg)
 
 L'export suivant refuse une sélection qui contient encore des copies `temp-export`.
 
@@ -131,6 +131,6 @@ Aucune télémétrie, aucun appel réseau, aucun envoi de photos ni de presets. 
 
 ## Développement
 
-Architecture, choix de conception et tests : [docs/DEVELOPER.md](docs/DEVELOPER.md). Historique des versions : [CHANGELOG.md](CHANGELOG.md). Photos de cette page : Olivier BERTHIER.
+Architecture, choix de conception et tests : [docs/DEVELOPER.md](https://github.com/MoebiuS451/lightroom-preset-proof/blob/master/docs/DEVELOPER.md). Historique des versions : [CHANGELOG.md](https://github.com/MoebiuS451/lightroom-preset-proof/blob/master/CHANGELOG.md). Photos de cette page : Olivier BERTHIER.
 
 Auteur : Olivier BERTHIER Msc (MoebiuS451). Licence MIT : voir [LICENSE](LICENSE).

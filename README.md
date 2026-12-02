@@ -13,7 +13,7 @@
 
 English | [Français](README.fr.md)
 
-![One aerial photo through nine Develop presets, Caravaggio at 100 % and 200 % side by side](docs/preview.jpg)
+![One aerial photo through nine Develop presets, Caravaggio at 100 % and 200 % side by side](https://raw.githubusercontent.com/MoebiuS451/lightroom-preset-proof/master/docs/preview.jpg)
 
 *One aerial photo, nine of the renders of a single export: black and white, painterly, cinematic, and the same preset at two strengths (Caravaggio, middle row).*
 
@@ -98,7 +98,7 @@ The Lightroom SDK cannot delete a virtual copy, so the plug-in names its work co
 2. *Text*: *Copy Name* contains `temp-export`.
 3. Select all, then *Photo > Remove Photos*. Removing a virtual copy never removes its master photo.
 
-![The Library Filter set to Copy Name contains "temp-export": only the four work copies are shown](docs/remove-work-copies.jpg)
+![The Library Filter set to Copy Name contains "temp-export": only the four work copies are shown](https://raw.githubusercontent.com/MoebiuS451/lightroom-preset-proof/master/docs/remove-work-copies.jpg)
 
 The next export refuses a selection that still holds `temp-export` copies.
 
@@ -131,6 +131,6 @@ No telemetry, no network call, no upload of photos or presets. Logs and a JSON m
 
 ## Development
 
-Architecture, design choices and tests: [docs/DEVELOPER.md](docs/DEVELOPER.md). Version history: [CHANGELOG.md](CHANGELOG.md). Photos in this page: Olivier BERTHIER.
+Architecture, design choices and tests: [docs/DEVELOPER.md](https://github.com/MoebiuS451/lightroom-preset-proof/blob/master/docs/DEVELOPER.md). Version history: [CHANGELOG.md](https://github.com/MoebiuS451/lightroom-preset-proof/blob/master/CHANGELOG.md). Photos in this page: Olivier BERTHIER.
 
 Author: Olivier BERTHIER Msc (MoebiuS451). MIT licence: see [LICENSE](LICENSE).
