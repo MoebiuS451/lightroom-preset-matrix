@@ -27,15 +27,14 @@ OutputSettings.FIELDS = {
 	{ key = 'pm_datedSubfolder', default = false },
 	{ key = 'pm_collisionPolicy', default = 'ask' },    -- ask | overwrite | skip | suffix
 	{ key = 'pm_replaceSpaces', default = false },
-	{ key = 'pm_flatBase', default = true },            -- presets start from Lightroom defaults
-	{ key = 'pm_preserveCorrections', default = false },
-	{ key = 'pm_keepDenoise', default = true },
-	{ key = 'pm_keepChromaticAberration', default = true },
-	{ key = 'pm_keepAI', default = false },
-	{ key = 'pm_keepLens', default = false },
-	{ key = 'pm_keepGeometry', default = false },        -- Upright, Transform, straighten angle
-	{ key = 'pm_keepCrop', default = false },            -- crop rectangle and aspect
-	{ key = 'pm_logDir', default = '' },                -- '' = default log folder
+	{ key = 'pm_startMode', default = 'neutral' },      -- neutral | own | defaults (CorrectionFilter)
+	{ key = 'pm_keepDenoiseAI', default = true },        -- kept in neutral mode (CorrectionFilter.CATEGORIES)
+	{ key = 'pm_keepLens', default = true },
+	{ key = 'pm_keepTransform', default = true },
+	{ key = 'pm_keepCrop', default = true },             -- crop rectangle, aspect, straightening
+	{ key = 'pm_keepRemove', default = true },
+	{ key = 'pm_keepHDR', default = true },
+	{ key = 'pm_exportReference', default = true },      -- starting point render with adaptive presets	{ key = 'pm_logDir', default = '' },                -- '' = default log folder
 	{ key = 'pm_verbose', default = false },
 }
 

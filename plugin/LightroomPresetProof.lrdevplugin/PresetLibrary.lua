@@ -10,6 +10,7 @@ local LrApplication = import 'LrApplication'
 local LrFileUtils = import 'LrFileUtils'
 local LrTasks = import 'LrTasks'
 
+local PresetGroups = require 'PresetGroups'
 local PresetStrength = require 'PresetStrength'
 
 local PresetLibrary = {}
@@ -90,15 +91,26 @@ function PresetLibrary.detectAmount( preset )
 		preset.amountSupported, preset.amountReason =
 			PresetStrength.detect( preset.path, LrFileUtils.readFile, PresetLibrary.protectedCall )
 	end
-	if preset.adaptive == nil then
-		local ok, text = false, nil
-		if type( preset.path ) == 'string' and preset.path ~= '' then
-			ok, text = PresetLibrary.protectedCall( LrFileUtils.readFile, preset.path )
-		end
-		preset.aiMasks = ok and PresetStrength.countAIEdits( text ) or 0   -- AI masks + Lens Blur
-		preset.adaptive = preset.aiMasks > 0
-	end
+	PresetLibrary.analyzeFile( preset )
 	return preset.amountSupported, preset.amountReason
+end
+
+--- Fills aiMasks / adaptive and groups / partial / groupsText from the preset
+-- file, read once (cached on the preset record). Unreadable file: not adaptive,
+-- not flagged partial.
+function PresetLibrary.analyzeFile( preset )
+	if preset.adaptive ~= nil then return end
+	local ok, text = false, nil
+	if type( preset.path ) == 'string' and preset.path ~= '' then
+		ok, text = PresetLibrary.protectedCall( LrFileUtils.readFile, preset.path )
+	end
+	if not ok or type( text ) ~= 'string' then text = nil end
+	preset.aiMasks = text and PresetStrength.countAIEdits( text ) or 0   -- AI masks + Lens Blur
+	preset.adaptive = preset.aiMasks > 0
+	local groups, partial = PresetGroups.analyze( text )
+	preset.groups = groups or {}
+	preset.partial = partial == true
+	preset.groupsText = PresetGroups.describe( groups, partial )
 end
 
 --- Property key of the checkbox bound to a preset.

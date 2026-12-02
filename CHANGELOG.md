@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.1.3.15 — 2026-12-02 (build iteration, to test in Lightroom)
+
+- **Reference render** (Olivier): with at least one adaptive preset selected, one extra render per
+  photo of the starting point without any preset, `<basename>-Adaptive-0-Origin-...`, sorted first
+  among the adaptive files, to see which image each adaptive preset started from. Option
+  `pm_exportReference`, ticked by default (Starting point section); `JobPlanner` option
+  `reference`, job flag `reference`, tested.
+- Partial preset marker ◐ moved after the preset name: in front of it, names with and without the
+  marker did not line up in the list.
+- Tested in Lightroom (build 14, HYPERION): neutral start mode, structure kept (crop, transform,
+  HDR...), Adaptive: Sky masks computed on each render.
+
+## 0.1.3.14 — 2026-12-02 (build iteration, to test in Lightroom)
+
+- **Starting point of each preset**, new export dialog section replacing "flat base" and "Preserve
+  selected technical corrections", which contradicted each other (a flat base also lost the crop
+  unless a second option was ticked). Three modes (`pm_startMode`), each with a tooltip:
+  *Neutral rendering, structure kept* (default), *My current edit* (presets added on top, for
+  adaptive presets on a graded photo), *Lightroom defaults* (Develop > Reset, crop included).
+- Kept from the photo in neutral mode, named after Lightroom's New Develop Preset dialog, all
+  ticked by default: Crop and straighten, Transform, Lens Corrections (chromatic aberration,
+  profile, manual distortion and vignetting), Remove (retouch areas, reflections), Detail: Denoise /
+  Raw Details / Super Resolution, High Dynamic Range. The Process Version is always kept. In "My
+  current edit" mode everything is kept. Classic Luminance / Color Noise Reduction and Post-Crop
+  Vignetting are part of the look and come from the preset.
+- Fixed: the old "AI corrections" option re-applied the photo's mask list after the preset, which
+  replaced an adaptive preset's own masks. Masks are never re-applied any more.
+- **Partial presets** (`PresetGroups.lua`, pure, tested): a preset setting no Treatment & Profile,
+  Basic nor Auto Settings value is marked ◐ in the preset list; its tooltip lists the rendering
+  groups it sets. Logged at each run; with "My current edit", a warning in the summary. Checked on
+  the presets shipped with LrC 16.0: 94 partial out of 456 (Curve, Grain, Optics families...).
+- Export presets saved with the old options start in neutral mode with everything ticked.
+- README (EN, FR): starting point and partial presets explained, with the reset / kept table.
+
+## 0.1.3.13 — 2026-12-02 (build iteration, diagnosis, to test in Lightroom)
+
+- Adaptive presets rendered identical to the source on HYPERION (LrC 16.0), with the Subject and
+  Sky presets alike. Diagnosis in the log, for every adaptive job: mask summary after the preset and
+  after the AI update (`MaskSummary.lua`, pure, tested: corrections, masks, type and subtype, keys
+  containing "Digest"), duration of the `updateAISettings` call, and a warning when the masks are
+  unchanged. When they are unchanged, they are polled every 0.5 s for up to 10 s in case Lightroom
+  computes them after the call returns. Once per run, the mask keys and the full
+  `MaskGroupBasedCorrections` (JSON) before and after the update.
+
 ## 0.1.3.12 — 2026-11-29 (build iteration, to test in Lightroom)
 
 - Renamed **Lightroom Preset Proof** (was LR Preset Matrix Export): plug-in folder

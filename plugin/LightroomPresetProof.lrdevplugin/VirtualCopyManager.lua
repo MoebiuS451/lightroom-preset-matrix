@@ -23,9 +23,12 @@ Must run inside a Lightroom task.
 local LrApplication = import 'LrApplication'
 local LrApplicationView = import 'LrApplicationView'
 local LrDevelopController = import 'LrDevelopController'
+local LrDate = import 'LrDate'
 local LrTasks = import 'LrTasks'
 
 local CorrectionFilter = require 'CorrectionFilter'
+local Json = require 'Json'
+local MaskSummary = require 'MaskSummary'
 local PresetLibrary = require 'PresetLibrary'
 local VirtualCopyPlan = require 'VirtualCopyPlan'
 
@@ -33,6 +36,9 @@ local VirtualCopyManager = {}
 VirtualCopyManager.__index = VirtualCopyManager
 
 local WRITE_TIMEOUT = { timeout = 30 }
+-- build 13: polling of the masks when the AI update returns them unchanged
+local AI_POLL_STEP = 0.5
+local AI_POLL_MAX = 10
 
 --- @param catalog LrCatalog
 -- @param logger Logger
@@ -384,11 +390,18 @@ function VirtualCopyManager:prepareJob( job )
 	if not entry or not entry.snapshotId then
 		error( 'no work copy for photo ' .. tostring( job.photo_id ), 0 )
 	end
-	local preset = developPreset( self, job.preset_uuid )
 	local copy = entry.copy
 
 	-- 1. back to "PM base", checked (resetToBase).
 	resetToBase( self, entry, job )
+	-- reference render: the starting point itself, no preset
+	if job.reference then
+		self.logger:info( '  reference (starting point, no preset): ' .. trace( copy:getDevelopSettings() ) )
+		job.virtual_copy_id = copy.localIdentifier
+		job.kept_settings = entry.keptKeys
+		return copy
+	end
+	local preset = developPreset( self, job.preset_uuid )
 	-- 2. preset alone (job.amount nil = preset without native Amount, applied at 100)
 	write( self, 'Lightroom Preset Proof: preset', function()
 		copy:applyDevelopPreset( preset, nil, job.amount, false )
@@ -399,10 +412,46 @@ function VirtualCopyManager:prepareJob( job )
 	-- applyDevelopPreset and updateAISettings (Adobe forums, LrC 15.3).
 	-- Only for adaptive presets (AI masks in the preset file, PresetStrength.countAIMasks).
 	if job.adaptive then
+		-- build 13, diagnosis: adaptive renders identical to the source on HYPERION
+		-- (LrC 16.0). Masks are logged before and after the AI update; when the
+		-- update returns with the masks unchanged, they are polled for a while in
+		-- case Lightroom computes them after the call returns.
+		local before = copy:getDevelopSettings()
+		local beforeJson = Json.encode( before.MaskGroupBasedCorrections )
+		self.logger:info( '  masks after preset: ' .. ( MaskSummary.summarize( before ) ) )
+		if not self.maskDumped then
+			self.maskDumped = true
+			self.logger:info( '  first mask keys: ' .. table.concat( MaskSummary.firstMaskKeys( before ), ', ' ) )
+			self.logger:info( '  MaskGroupBasedCorrections after preset (JSON): ' .. beforeJson )
+		end
 		LrTasks.sleep( 0.2 )
+		local t0 = LrDate.currentTime()
 		write( self, 'Lightroom Preset Proof: AI update', function()
 			copy:updateAISettings()
 		end )
+		local elapsed = LrDate.currentTime() - t0
+		local after = copy:getDevelopSettings()
+		local afterJson = Json.encode( after.MaskGroupBasedCorrections )
+		local waited = 0
+		while afterJson == beforeJson and waited < AI_POLL_MAX do
+			LrTasks.sleep( AI_POLL_STEP )
+			waited = waited + AI_POLL_STEP
+			after = copy:getDevelopSettings()
+			afterJson = Json.encode( after.MaskGroupBasedCorrections )
+		end
+		local summary, _, nMasks, nDigest = MaskSummary.summarize( after )
+		self.logger:info( string.format( '  masks after AI update (call %.1f s, waited %.1f s): %s',
+			elapsed, waited, summary ) )
+		if afterJson == beforeJson then
+			self.logger:warn( string.format( '  AI update changed nothing in the masks after %.1f s (%s)',
+				elapsed + waited, job.filename or '?' ) )
+		elseif nMasks > 0 and nDigest == 0 then
+			self.logger:warn( '  masks changed but none has a digest: content not confirmed' )
+		end
+		if not self.maskDumpedAfter then
+			self.maskDumpedAfter = true
+			self.logger:info( '  MaskGroupBasedCorrections after AI update (JSON): ' .. afterJson )
+		end
 	end
 	-- one line per job while the reset is being validated (B&W leak, build 5)
 	self.logger:info( string.format( '  after preset%s: %s', job.adaptive and ' + AI update' or '',

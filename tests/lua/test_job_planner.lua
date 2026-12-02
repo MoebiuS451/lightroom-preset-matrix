@@ -38,6 +38,22 @@ T.eq( plan.jobs[ 2 ].amount, nil, 'no amount for unsupported' )
 T.eq( #plan.warnings, 1, 'one unsupported warning' )
 presets[ 2 ].amountSupported = true
 
+-- Reference render: one per photo, first, only with an adaptive preset selected
+local adaptivePresets = { { uuid = 'u9', name = 'Blue Drama', amountSupported = true, adaptive = true }, presets[ 1 ] }
+plan = JP.plan { photos = photos, presets = adaptivePresets, strengths = { 100 },
+	options = { outputFormat = 'JPEG', sizingMode = 'native', destination = 'E:\\out', reference = true } }
+T.eq( #plan.jobs, 6, 'reference: one extra job per photo' )
+T.eq( plan.jobs[ 1 ].filename, 'A-Adaptive-0-Origin-native.jpg', 'reference first' )
+T.eq( plan.jobs[ 1 ].reference, true, 'reference flag' )
+T.eq( plan.jobs[ 1 ].preset_uuid, nil, 'reference has no preset' )
+T.eq( plan.jobs[ 4 ].filename, 'B-Adaptive-0-Origin-native.jpg', 'reference of photo B' )
+plan = JP.plan { photos = photos, presets = presets, strengths = { 100 },
+	options = { outputFormat = 'JPEG', sizingMode = 'native', destination = 'E:\\out', reference = true } }
+T.eq( #plan.jobs, 6, 'no adaptive preset: no reference' )
+plan = JP.plan { photos = photos, presets = adaptivePresets, strengths = { 100 },
+	options = { outputFormat = 'JPEG', sizingMode = 'native', destination = 'E:\\out', reference = false } }
+T.eq( #plan.jobs, 4, 'reference off' )
+
 -- No upscaling: small source rendered at native, -native suffix
 local small = { { id = 3, path = 'C.dng', basename = 'C', extension = 'dng', width = 3000, height = 2000 } }
 plan = JP.plan { photos = small, presets = { presets[ 1 ] }, strengths = { 100 },

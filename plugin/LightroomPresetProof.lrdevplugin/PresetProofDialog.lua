@@ -20,6 +20,15 @@ local PresetProofDialog = {}
 -- Preset tree loaded in startDialog, reused by the sections builder.
 local state = { tree = {}, index = {}, loadError = nil }
 
+-- Partial preset marker (U+25D0, PresetGroups): no profile, Basic nor Auto Settings.
+-- Placed after the name: in front of it, names with and without the marker did
+-- not start at the same place (build 14).
+local PARTIAL_MARK = '\226\151\144'
+
+local function presetTitle( preset )
+	return preset.partial and ( preset.name .. '  ' .. PARTIAL_MARK ) or preset.name
+end
+
 local function sizingChoiceFrom( props )
 	if props.pm_sizingMode == 'native' then return 'native' end
 	return tostring( props.pm_longEdge or 1920 )
@@ -103,7 +112,7 @@ local function refreshResults( props )
 		local preset = matches[ i ]
 		if preset then
 			state.slotOf[ preset.uuid ] = i
-			props[ slotKey( 'title', i ) ] = preset.name .. '   (' .. tostring( preset.folder ) .. ')'
+			props[ slotKey( 'title', i ) ] = presetTitle( preset ) .. '   (' .. tostring( preset.folder ) .. ')'
 			props[ slotKey( 'value', i ) ] = props[ PresetLibrary.checkboxKey( preset.uuid ) ] == true
 			props[ slotKey( 'visible', i ) ] = true
 		else
@@ -138,6 +147,12 @@ function PresetProofDialog.startDialog( props )
 	state.tree = tree
 	state.index = PresetLibrary.index( tree )
 	state.loadError = err
+	-- groups set by each preset (partial marker and tooltip): one read per file
+	for _, folder in ipairs( tree ) do
+		for _, preset in ipairs( folder.presets ) do
+			pcall( PresetLibrary.analyzeFile, preset )
+		end
+	end
 	state.matches = {}
 	state.slotOf = {}
 
@@ -219,7 +234,8 @@ local function presetSection( f, props )
 		}
 		for _, preset in ipairs( folder.presets ) do
 			rows[ #rows + 1 ] = f:checkbox {
-				title = preset.name,
+				title = presetTitle( preset ),
+				tooltip = preset.groupsText,
 				value = bind( PresetLibrary.checkboxKey( preset.uuid ) ),
 			}
 		end
@@ -304,6 +320,10 @@ local function presetSection( f, props )
 				visible = bind 'pm_filterActive',
 				f:column( resultRows ),
 			},
+		},
+		f:static_text {
+			title = PARTIAL_MARK .. ' ' .. LOC '$$$/PresetProof/Dialog/PartialLegend=partial preset (no profile nor Basic setting): hover a preset to see the groups it sets.',
+			size = 'small',
 		},
 	}
 end
@@ -490,29 +510,76 @@ local function destinationSection( f, props )
 	}
 end
 
-local function advancedSection( f, props )
+local START_SYNOPSIS = {
+	neutral = LOC '$$$/PresetProof/Dialog/StartNeutralShort=Neutral rendering, structure kept',
+	own = LOC '$$$/PresetProof/Dialog/StartOwnShort=My current edit',
+	defaults = LOC '$$$/PresetProof/Dialog/StartDefaultsShort=Lightroom defaults',
+}
+
+-- Starting point of each preset (CorrectionFilter). An export dialog section
+-- folds natively: the detail checkboxes stay out of the way once set.
+local function startSection( f, props )
+	local isNeutral = bind { key = 'pm_startMode', transform = function( v ) return v == 'neutral' or v == nil end }
+	local function keep( prop, title, tooltip )
+		return f:checkbox { title = title, tooltip = tooltip, value = bind( prop ), enabled = isNeutral }
+	end
 	return {
-		title = LOC '$$$/PresetProof/Dialog/Advanced=Advanced',
-		f:checkbox {
-			title = LOC '$$$/PresetProof/Dialog/FlatBase=Start every preset from Lightroom defaults (flat base, ignores the photo\'s own edit)',
-			value = bind 'pm_flatBase',
+		title = LOC '$$$/PresetProof/Dialog/Start=Starting point of each preset',
+		synopsis = bind { key = 'pm_startMode', transform = function( v ) return START_SYNOPSIS[ v ] or START_SYNOPSIS.neutral end },
+		f:radio_button {
+			title = LOC '$$$/PresetProof/Dialog/StartNeutral=Neutral rendering, structure kept (recommended)',
+			value = bind 'pm_startMode',
+			checked_value = 'neutral',
+			tooltip = LOC '$$$/PresetProof/Dialog/StartNeutralTip=Color and tone go back to Lightroom defaults (profile, Basic, Curve, Color Mixer, Color Grading, Detail, Effects, Calibration, masks). The structure ticked below is kept: each preset shows its own full look on your framing. Best to compare looks.',
 		},
-		f:checkbox {
-			title = LOC '$$$/PresetProof/Dialog/Preserve=Preserve selected technical corrections',
-			value = bind 'pm_preserveCorrections',
+		f:radio_button {
+			title = LOC '$$$/PresetProof/Dialog/StartOwn=My current edit (presets added on top)',
+			value = bind 'pm_startMode',
+			checked_value = 'own',
+			tooltip = LOC '$$$/PresetProof/Dialog/StartOwnTip=Everything on the photo is kept and each preset is applied over it. A preset only changes what it contains: partial presets (marked) add to your edit. Use it to try adaptive presets (Sky, Subject...) on a photo you already graded.',
+		},
+		f:radio_button {
+			title = LOC '$$$/PresetProof/Dialog/StartDefaults=Lightroom defaults (everything reset, crop included)',
+			value = bind 'pm_startMode',
+			checked_value = 'defaults',
+			tooltip = LOC '$$$/PresetProof/Dialog/StartDefaultsTip=Develop > Reset on the work copy: crop, geometry, lens corrections and retouches are lost too. Raw Defaults set in Preferences apply.',
+		},
+		f:static_text {
+			title = LOC '$$$/PresetProof/Dialog/KeepTitle=Kept from the photo with "Neutral rendering" (names of Lightroom\'s New Develop Preset dialog):',
+			enabled = isNeutral,
 		},
 		f:row {
 			f:spacer { width = 20 },
 			f:column {
-				enabled = bind 'pm_preserveCorrections',
-				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepDenoise=Denoise / noise reduction', value = bind 'pm_keepDenoise', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepCA=Chromatic aberration', value = bind 'pm_keepChromaticAberration', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepAI=AI corrections (when accessible through the SDK)', value = bind 'pm_keepAI', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepLens=Lens corrections', value = bind 'pm_keepLens', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepGeometry=Geometry (Upright, Transform, straightening)', value = bind 'pm_keepGeometry', enabled = bind 'pm_preserveCorrections' },
-				f:checkbox { title = LOC '$$$/PresetProof/Dialog/KeepCrop=Crop', value = bind 'pm_keepCrop', enabled = bind 'pm_preserveCorrections' },
+				keep( 'pm_keepCrop', LOC '$$$/PresetProof/Dialog/KeepCrop=Crop and straighten',
+					LOC '$$$/PresetProof/Dialog/KeepCropTip=Crop rectangle, aspect ratio and straightening angle. A preset never holds a crop.' ),
+				keep( 'pm_keepTransform', LOC '$$$/PresetProof/Dialog/KeepTransform=Transform (Upright Mode, Upright Transforms, Manual Transform)',
+					LOC '$$$/PresetProof/Dialog/KeepTransformTip=Perspective and Upright corrections of the photo.' ),
+				keep( 'pm_keepLens', LOC '$$$/PresetProof/Dialog/KeepLens=Lens Corrections (chromatic aberration, profile, manual distortion and vignetting)',
+					LOC '$$$/PresetProof/Dialog/KeepLensTip=Optical corrections made once per photo. The creative Post-Crop Vignetting of a preset (Effects) is still applied.' ),
+				keep( 'pm_keepRemove', LOC '$$$/PresetProof/Dialog/KeepRemove=Remove (Reflections, People, Blemishes, Dust)',
+					LOC '$$$/PresetProof/Dialog/KeepRemoveTip=Spot, generative and reflection removal of the photo.' ),
+				keep( 'pm_keepDenoiseAI', LOC '$$$/PresetProof/Dialog/KeepDenoiseAI=Detail: Denoise, Raw Details, Super Resolution',
+					LOC '$$$/PresetProof/Dialog/KeepDenoiseAITip=AI enhancements of the raw file. The classic Luminance and Color Noise Reduction are part of the look and come from the preset.' ),
+				keep( 'pm_keepHDR', LOC '$$$/PresetProof/Dialog/KeepHDR=High Dynamic Range (HDR Mode, SDR Settings)',
+					LOC '$$$/PresetProof/Dialog/KeepHDRTip=An HDR edit stays HDR even when a preset sets HDR Mode: Off.' ),
 			},
 		},
+		f:static_text {
+			title = LOC '$$$/PresetProof/Dialog/KeepAlways=The Process Version of the photo is always kept (except with Lightroom defaults).',
+			size = 'small',
+		},
+		f:checkbox {
+			title = LOC '$$$/PresetProof/Dialog/Reference=With adaptive presets, also export the starting point without preset (file ...-Adaptive-0-Origin)',
+			value = bind 'pm_exportReference',
+			tooltip = LOC '$$$/PresetProof/Dialog/ReferenceTip=One extra render per photo, exactly as each preset finds it before being applied. Sorted first among the adaptive files, to compare each adaptive preset with the image it started from.',
+		},
+	}
+end
+
+local function advancedSection( f, props )
+	return {
+		title = LOC '$$$/PresetProof/Dialog/Advanced=Advanced',
 		f:row {
 			f:static_text { title = LOC '$$$/PresetProof/Dialog/LogDir=Log folder:' },
 			f:edit_field { value = bind 'pm_logDir', fill_horizontal = 1, width_in_chars = 36 },
@@ -533,6 +600,7 @@ function PresetProofDialog.sectionsForTopOfDialog( f, props )
 		presetSection( f, props ),
 		outputSection( f, props ),
 		destinationSection( f, props ),
+		startSection( f, props ),
 		advancedSection( f, props ),
 	}
 end

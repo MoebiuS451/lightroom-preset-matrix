@@ -16,6 +16,10 @@ local FilenameBuilder = {}
 -- <basename>-Adaptive-<preset>-w<NNN>...
 FilenameBuilder.ADAPTIVE_PREFIX = 'Adaptive'
 
+-- Reference render of the starting point (no preset), Olivier 2026-12-02:
+-- <basename>-Adaptive-0-Origin..., "0" sorts before the adaptive preset names.
+FilenameBuilder.REFERENCE_PART = 'Adaptive-0-Origin'
+
 -- Characters Windows forbids in file names, plus control characters.
 local ILLEGAL_PATTERN = '[<>:"/\\|%?%*%c]'
 
@@ -71,6 +75,7 @@ end
 --   sourceExtension  (string) source extension, for ORIGINAL
 --   replaceSpaces    (boolean)
 --   adaptive         (boolean) adaptive preset: "Adaptive-" before the preset name
+--   reference        (boolean) starting point without preset: no preset name nor strength
 -- @return file name, or nil and an error message
 function FilenameBuilder.build( args )
 	if type( args ) ~= 'table' then
@@ -88,18 +93,24 @@ function FilenameBuilder.build( args )
 		return base .. '-original.' .. ext
 	end
 
-	local preset
-	preset, err = FilenameBuilder.sanitize( args.presetName, args.replaceSpaces )
-	if not preset then return nil, err end
-	local strength
-	strength, err = FilenameBuilder.formatStrength( args.strength )
-	if not strength then return nil, err end
+	local stem
+	if args.reference then
+		-- starting point without preset, sorted first among the adaptive files
+		stem = base .. '-' .. FilenameBuilder.REFERENCE_PART
+	else
+		local preset
+		preset, err = FilenameBuilder.sanitize( args.presetName, args.replaceSpaces )
+		if not preset then return nil, err end
+		local strength
+		strength, err = FilenameBuilder.formatStrength( args.strength )
+		if not strength then return nil, err end
 
-	-- adaptive presets (AI) are grouped together when files are sorted by name
-	if args.adaptive then
-		preset = FilenameBuilder.ADAPTIVE_PREFIX .. '-' .. preset
+		-- adaptive presets (AI) are grouped together when files are sorted by name
+		if args.adaptive then
+			preset = FilenameBuilder.ADAPTIVE_PREFIX .. '-' .. preset
+		end
+		stem = base .. '-' .. preset .. '-' .. strength
 	end
-	local stem = base .. '-' .. preset .. '-' .. strength
 
 	if args.outputFormat == 'DNG' then
 		return stem .. '.dng'

@@ -17,6 +17,7 @@ JobPlanner.LONG_EDGES = { 1920, 2000, 3000, 3840 }
 JobPlanner.DEFAULT_LONG_EDGE = 1920
 JobPlanner.MAX_PATH = 259            -- Windows MAX_PATH minus terminator
 JobPlanner.DNG_WARNING_THRESHOLD = 20 -- renditions; DNG files are large
+JobPlanner.REFERENCE_NAME = 'Origin (starting point, no preset)'
 
 local function contains( list, value )
 	for _, v in ipairs( list ) do
@@ -59,6 +60,8 @@ end
 --     longEdge       number (JPEG longEdge)
 --     allowUpscaling boolean
 --     replaceSpaces  boolean
+--     reference      boolean: with at least one adaptive preset, one render per
+--                    photo of the starting point without preset (job.reference)
 --     destination    final folder (already includes the dated subfolder)
 --     pathSeparator  optional, default '\'
 --   }
@@ -124,7 +127,7 @@ function JobPlanner.plan( input )
 	end
 
 	-- Matrix --------------------------------------------------------------------
-	local function addJob( photo, preset, strength )
+	local function addJob( photo, preset, strength, reference )
 		local job = {
 			index = #jobs + 1,
 			photo_id = photo.id,
@@ -133,6 +136,11 @@ function JobPlanner.plan( input )
 			output_format = exportOriginal and 'ORIGINAL' or format,
 			status = 'planned',
 		}
+		if reference then
+			-- starting point rendered without preset, to compare the adaptive renders with
+			job.reference = true
+			preset = { name = JobPlanner.REFERENCE_NAME, amountSupported = false }
+		end
 		local sourceLongEdge = nil
 		if type( photo.width ) == 'number' and type( photo.height ) == 'number' then
 			sourceLongEdge = math.max( photo.width, photo.height )
@@ -189,6 +197,7 @@ function JobPlanner.plan( input )
 			sourceExtension = photo.extension,
 			replaceSpaces = opts.replaceSpaces,
 			adaptive = job.adaptive,
+			reference = job.reference,
 		}
 		if not name then
 			errors[ #errors + 1 ] = string.format( 'Cannot name output for %s: %s',
@@ -200,11 +209,20 @@ function JobPlanner.plan( input )
 		jobs[ #jobs + 1 ] = job
 	end
 
+	local anyAdaptive = false
+	for _, preset in ipairs( presets ) do
+		if preset.adaptive then anyAdaptive = true end
+	end
+	local withReference = opts.reference == true and anyAdaptive and not exportOriginal
+
 	local unknownDims = 0
 	for _, photo in ipairs( photos ) do
 		if exportOriginal then
 			addJob( photo, nil, nil )
 		else
+			if withReference then
+				addJob( photo, nil, PresetStrength.DEFAULT, true )
+			end
 			local emitted = {}
 			for _, s in ipairs( strengths ) do
 				for _, preset in ipairs( presets ) do

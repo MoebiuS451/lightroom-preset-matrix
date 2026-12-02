@@ -1,41 +1,64 @@
 local T = require 'testlib'
 local CF = require 'CorrectionFilter'
 
--- Enabled categories
-T.eq( #CF.enabledCategories( { pm_preserveCorrections = false, pm_keepDenoise = true } ), 0, 'master switch off' )
-local cats = CF.enabledCategories( { pm_preserveCorrections = true, pm_keepDenoise = true, pm_keepCrop = true } )
-T.eq( #cats, 2, 'two categories' )
-T.eq( cats[ 1 ], 'denoise', 'category order (1)' )
-T.eq( cats[ 2 ], 'crop', 'category order (2)' )
+local function join( t ) return table.concat( t, ',' ) end
+
+-- Start modes
+T.eq( CF.startMode( {} ), 'neutral', 'default mode' )
+T.eq( CF.startMode( { pm_startMode = 'bogus' } ), 'neutral', 'unknown mode' )
+T.eq( CF.startMode( { pm_startMode = 'own' } ), 'own', 'own mode' )
+T.eq( CF.flatBase( {} ), true, 'neutral starts flat' )
+T.eq( CF.flatBase( { pm_startMode = 'defaults' } ), true, 'defaults start flat' )
+T.eq( CF.flatBase( { pm_startMode = 'own' } ), false, 'own edit is not flat' )
+
+-- Kept categories
+T.eq( join( CF.enabledCategories( {} ) ), 'denoise_ai,lens,transform,crop,remove,hdr,process', 'neutral: all ticked by default' )
+T.eq( join( CF.enabledCategories( { pm_keepCrop = false, pm_keepHDR = false } ) ), 'denoise_ai,lens,transform,remove,process', 'neutral: unticked left out' )
+T.eq( join( CF.enabledCategories( { pm_startMode = 'own', pm_keepCrop = false } ) ), 'denoise_ai,lens,transform,crop,remove,hdr,process', 'own: everything kept' )
+T.eq( #CF.enabledCategories( { pm_startMode = 'defaults' } ), 0, 'defaults: nothing kept' )
 
 local base = {
-	Exposure2012 = 0.5, Contrast2012 = 10,
-	LuminanceSmoothing = 20, ColorNoiseReduction = 25, ColorNoiseReductionDetail = 50,
+	Exposure2012 = 0.5, Contrast2012 = 10, ProcessVersion = '15.4',
+	LuminanceSmoothing = 20, ColorNoiseReduction = 25,
+	EnhanceDenoiseAlreadyApplied = true, EnhanceDenoiseLumAmount = 50,
 	AutoLateralCA = 1, DefringePurpleAmount = 2,
-	LensProfileEnable = 1, LensManualDistortionAmount = 3, VignetteAmount = -5,
+	LensProfileEnable = 1, LensManualDistortionAmount = 3, VignetteAmount = -5, VignetteMidpoint = 50,
+	PostCropVignetteAmount = -20,
 	UprightVersion = 6, PerspectiveVertical = 4,
 	CropAngle = 1.5, CropTop = 0.1, CropLeft = 0.05, HasCrop = true,
+	RetouchAreas = { {} }, RetouchInfo = 'x',
+	HDREditMode = 1, SDRBrightness = 10,
 	MaskGroupBasedCorrections = { {} },
 }
 
-local kept, keys = CF.pick( base, { 'denoise' } )
-T.eq( #keys, 3, 'denoise keys' )
-T.eq( kept.LuminanceSmoothing, 20, 'luminance kept' )
-T.eq( kept.Exposure2012, nil, 'tone not kept' )
+local kept, keys = CF.pick( base, { 'denoise_ai' } )
+T.eq( #keys, 2, 'AI denoise keys' )
+T.eq( kept.LuminanceSmoothing, nil, 'classic noise reduction is rendering' )
 
-kept, keys = CF.pick( base, { 'geometry' } )
-T.eq( #keys, 3, 'geometry keys' )
-T.eq( kept.CropAngle, 1.5, 'straightening is geometry' )
-T.eq( kept.CropTop, nil, 'crop rectangle is not geometry' )
+kept, keys = CF.pick( base, { 'lens' } )
+T.eq( #keys, 6, 'lens keys' )
+T.eq( kept.VignetteAmount, -5, 'manual (lens) vignetting kept' )
+T.eq( kept.PostCropVignetteAmount, nil, 'post-crop vignetting is an effect' )
+
+kept, keys = CF.pick( base, { 'transform' } )
+T.eq( #keys, 2, 'transform keys' )
+T.eq( kept.CropAngle, nil, 'straightening goes with the crop' )
 
 kept, keys = CF.pick( base, { 'crop' } )
 T.eq( #keys, 4, 'crop keys, angle included' )
-T.eq( kept.HasCrop, true, 'HasCrop kept' )
 
-kept, keys = CF.pick( base, { 'chromatic_aberration', 'lens', 'ai' } )
-T.eq( #keys, 6, 'CA, lens and AI keys' )
-T.ok( kept.MaskGroupBasedCorrections ~= nil, 'masks kept with AI' )
-T.eq( kept.UprightVersion, nil, 'geometry not kept' )
+kept, keys = CF.pick( base, { 'remove' } )
+T.eq( #keys, 2, 'retouch keys' )
+
+kept, keys = CF.pick( base, { 'hdr' } )
+T.eq( #keys, 2, 'HDR and SDR keys' )
+
+kept, keys = CF.pick( base, { 'process' } )
+T.eq( join( keys ), 'ProcessVersion', 'process version' )
+
+kept, keys = CF.pick( base, CF.enabledCategories( { pm_startMode = 'own' } ) )
+T.eq( kept.MaskGroupBasedCorrections, nil, 'masks never re-applied over the preset' )
+T.eq( kept.Exposure2012, nil, 'tone never re-applied over the preset' )
 
 kept, keys = CF.pick( base, {} )
 T.eq( #keys, 0, 'nothing selected' )

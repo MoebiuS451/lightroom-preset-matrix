@@ -15,6 +15,12 @@ T.eq( FB.build { basename = 'A', presetName = 'Blue Drama', strength = 50, outpu
 T.eq( FB.build { basename = 'A', presetName = 'P', strength = 100, outputFormat = 'JPEG', sizingMode = 'native', adaptive = false }, 'A-P-w100-native.jpg', 'not adaptive' )
 T.eq( FB.build { basename = 'A', outputFormat = 'ORIGINAL', sourceExtension = 'DNG', adaptive = true }, 'A-original.dng', 'original ignores adaptive' )
 
+-- Reference render of the starting point: sorted first among the adaptive files
+T.eq( FB.build { basename = 'A', reference = true, outputFormat = 'JPEG', sizingMode = 'native' }, 'A-Adaptive-0-Origin-native.jpg', 'reference native' )
+T.eq( FB.build { basename = 'A', reference = true, outputFormat = 'JPEG', sizingMode = 'longEdge', longEdge = 1920 }, 'A-Adaptive-0-Origin-1920.jpg', 'reference long edge' )
+T.eq( FB.build { basename = 'A', reference = true, outputFormat = 'DNG' }, 'A-Adaptive-0-Origin.dng', 'reference dng' )
+T.ok( 'A-Adaptive-0-Origin-1920.jpg' < 'A-Adaptive-Blue Drama-w050-1920.jpg', 'reference sorts before adaptive renders' )
+
 -- Strength formatting
 T.eq( FB.formatStrength( 50 ), 'w050', 'w050' )
 T.eq( FB.formatStrength( 200 ), 'w200', 'w200' )

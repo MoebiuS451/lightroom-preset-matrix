@@ -1,94 +1,124 @@
+# Lightroom Preset Proof
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Lightroom Classic](https://img.shields.io/badge/Lightroom%20Classic-16.0%2B-31a8ff.svg)](#install)
+[![Version](https://img.shields.io/badge/version-0.1.3.15-blue.svg)](CHANGELOG.md)
+[![Lua](https://img.shields.io/badge/Lua-SDK%20plug--in-000080.svg)](docs/DEVELOPER.md)
+[![Languages](https://img.shields.io/badge/interface-EN%20%7C%20FR-555.svg)](#what-it-does)
+
+*One photo × every preset × every strength, in one export.* A Lightroom Classic export plug-in.
+
 English | [Français](README.fr.md)
 
-# Lightroom Preset Proof
+![One aerial photo through nine Develop presets, Caravaggio at 100 % and 200 % side by side](docs/preview.jpg)
 
-Lightroom Classic export plug-in: exports every selected photo once per chosen Develop preset and strength (photo × preset × strength), to compare at a glance what dozens of presets do to your own images.
+*One aerial photo, nine of the renders of a single export: black and white, painterly, cinematic, and the same preset at two strengths (Caravaggio, middle row).*
 
-- Output as JPEG (fixed long edge or native resolution) or DNG (native resolution).
-- Strength applied through the presets' native *Amount* setting (50, 100, 150, 200 %).
-- Adaptive presets (AI masks for sky, subject, portrait, landscape, lens blur) are detected before the run and recomputed on each image; their files get the prefix `Adaptive-` so they sort together.
-- Every preset starts from the same neutral base: one working virtual copy per photo, reset between two presets. The original photo and its develop settings are never changed.
-- Interface in English, and in French.
+## Why
 
-Formerly *LR Preset Matrix Export*, renamed in 0.1.3.12. The plug-in identifier changed: an earlier install must be removed from the Plug-in Manager (*Remove*) and the plug-in added again; export presets saved under the old name no longer work.
+Choosing a preset means trying it on your own photos, one click at a time, and the adaptive presets (Sky, Subject, Portrait, Landscape) make it slow: Lightroom recomputes an AI mask for each image, which can take from a few seconds to two minutes. This plug-in does the whole round in one go: pick the photos, tick dozens of presets and one or more strengths, click **Export**, and come back to a folder of JPEGs ready to compare side by side, named after the preset and the strength.
 
-Status: **0.1.3.12, in development**. The rendering engine is validated in real use (build 10: 2 photos, 116 renders, no error); the "original, no edits" mode is planned but not rendered yet.
+## What it does
 
-## Installation
+- **The matrix.** Every selected photo is rendered once per preset and per strength (50, 100, 150, 200 %, through the presets' native *Amount* setting).
+- **Adaptive presets** (AI masks for sky, subject, portrait, landscape, Lens Blur) are detected and their masks recomputed on each image. Their files start with `Adaptive-` so they sort together, after a reference render of the image they started from (`Adaptive-0-Origin`).
+- **A clean start for every preset.** Each preset starts from the same point, never from the previous preset. By default: neutral color and tone, with your crop, perspective, lens corrections and retouches kept. See [Starting point](#starting-point-of-each-preset).
+- **Partial presets marked.** A preset that only sets a few groups (grain, a curve, a sky mask) is marked with ◐; hovering it shows what it sets.
+- **Your photos are never changed.** The work happens on one temporary virtual copy per photo; the original and its edit stay as they are.
+- JPEG (long edge 1920 to 3840 px, or native size) or DNG. Interface in English or French, following Lightroom's language. No network access.
 
-Requirements: Lightroom Classic 16.0 or later (SDK 15.3 minimum, for the presets' native strength). The repository is public: no GitHub account needed.
+## Install
 
-1. Download the repository: **Code > Download ZIP** on GitHub, then extract the archive; or, in a terminal:
+Requirements: Lightroom Classic 16.0 or later. Tested on Windows; the plug-in has no Windows-only code, but macOS is untested.
 
-```
-git clone https://github.com/MoebiuS451/lightroom-preset-proof.git
-```
+1. Download **`LightroomPresetProof-<version>.zip`** from the [latest release](https://github.com/MoebiuS451/lightroom-preset-proof/releases/latest), and extract it.
+2. Move the extracted **`LightroomPresetProof.lrdevplugin`** folder where you keep your Lightroom plug-ins, for instance `Documents\Lightroom plug-ins`. Lightroom uses it in place: do not move it afterwards.
+3. In Lightroom: *File > Plug-in Manager*, **Add**, select the `LightroomPresetProof.lrdevplugin` folder, then **Add Plug-in**.
+4. **Lightroom Preset Proof** is listed as *Installed and running*: click **Done**.
 
-2. Copy the `plugin/LightroomPresetProof.lrdevplugin` folder where you keep your Lightroom plug-ins (any folder: Lightroom reads it in place, so do not move it after adding it).
-3. In Lightroom: *File > Plug-in Manager*, **Add**, then select that `LightroomPresetProof.lrdevplugin` folder.
-4. Check that **Lightroom Preset Proof** is listed as *Installed and running*, then close the manager.
-
-### Update
-
-Replace the folder with the new version (new ZIP, or `git pull` in the cloned folder, then copy again), then in *File > Plug-in Manager* select the plug-in and click **Reload Plug-in**.
-
-### Uninstall
-
-*File > Plug-in Manager*, select the plug-in, **Remove**.
+**Update**: replace the folder with the new one, then in *File > Plug-in Manager* select the plug-in and click **Reload Plug-in**. **Uninstall**: *File > Plug-in Manager*, select the plug-in, **Remove**.
 
 ## How to use
 
-1. In the Library, select one or more photos (they must be visible in the current grid). Virtual copies are accepted as sources: their crop and corrections are inherited.
+1. In the Library, select one or more photos. They must be visible in the current grid. Virtual copies are accepted.
 2. *File > Export*, then choose **Preset Proof** in the *Export To* list at the top of the window.
-3. Set the dialog's sections:
-   - **Presets**: tick presets or whole folders; the search field filters by name or folder (*Select matches* / *Clear matches*).
-   - **Strengths**: one or more of 50, 100, 150, 200 %. A preset without native strength is exported at 100 % only, with a warning.
-   - **Format**: JPEG (quality, long edge or native) or DNG.
-   - **Kept corrections**: the photo's geometry (Upright, Transform, straightening) and crop, off by default.
-   - **Destination and collisions**: output folder; when a file exists, replace it (the old one goes to the Recycle Bin) or skip.
-   - **Metadata**: minimal (default), copyright only, or all.
-   - **Advanced options**: neutral base (on by default), log folder (empty = `Documents\Lightroom Preset Proof\logs`), detailed log.
-4. Click **Export**. A summary gives the number of renders and virtual copies before starting; a plan that would write the same file twice, or a path longer than 259 characters, is refused before anything is rendered.
-5. While preparing, Lightroom briefly switches to the Develop module (the only way the SDK can reset a copy), then comes back. Renders run one after the other: count about 2 minutes a render for a heavy adaptive preset (*Adaptive - Landscape*), a few seconds for a classic one.
-6. At the end, a message gives the outcome and the path of the JSON manifest (renders, working copies, errors), written with the log in the log folder.
+3. Set the sections:
+   - **Develop presets**: tick presets or whole folders (*All* / *None*); the search field filters by name or folder.
+   - **Strengths and output**: one or more strengths; JPEG (quality, long edge or native size) or DNG. A preset without native strength is exported at 100 % only.
+   - **Destination**: the output folder, an optional dated subfolder, and what to do when a file already exists.
+   - **Starting point of each preset**: see below. The default suits most uses.
+4. Click **Export**. Lightroom briefly switches to the Develop module to prepare the work copies, then comes back; a progress bar runs at the top left. Count a few seconds per render for a classic preset, up to two minutes for a heavy adaptive one (*Adaptive: Landscape*).
+5. At the end, a message gives the count of renders and the steps to remove the work copies (below).
 
-### After an export: remove the working copies
+### Starting point of each preset
 
-The Lightroom SDK cannot delete a virtual copy: the plug-in names its working copies `temp-export` so you can remove them by hand.
+A preset only holds the setting groups that were ticked when it was created (Lightroom's *New Develop Preset* dialog). Whatever it does not hold comes from the starting point:
+
+| Mode | What each preset does | What for |
+|---|---|---|
+| **Neutral rendering, structure kept** (default) | Color and tone start from Lightroom defaults; the photo's structure ticked below is kept | Compare full looks on your framing |
+| **My current edit** | The photo's whole edit is kept; the preset is applied on top | Try adaptive presets (Sky, Subject...) on a photo you already graded |
+| **Lightroom defaults** | *Develop > Reset*: everything goes back to defaults, crop included | Special cases |
+
+What is reset or kept, with the names of the *New Develop Preset* dialog:
+
+| Group | Neutral rendering | My current edit |
+|---|---|---|
+| Auto Settings, Treatment & Profile, Basic, Curve, Color Mixer, Color Grading, Calibration | reset | kept |
+| Detail: Sharpening, Luminance and Color Noise Reduction | reset | kept |
+| Effects (Post-Crop Vignetting, Grain, Glow), Lens Blur, Masking (your masks) | reset | kept |
+| ☑ Crop and straighten | kept | kept |
+| ☑ Transform (Upright, Manual Transform) | kept | kept |
+| ☑ Lens Corrections (chromatic aberration, profile, manual distortion and vignetting) | kept | kept |
+| ☑ Remove (Reflections, People, Blemishes, Dust) | kept | kept |
+| ☑ Detail: Denoise, Raw Details, Super Resolution | kept | kept |
+| ☑ High Dynamic Range (HDR Mode, SDR Settings) | kept | kept |
+| Process Version | kept | kept |
+
+The ☑ rows are checkboxes, ticked by default; unticked, they are reset too. Kept items are applied again after each preset, so a preset cannot change your crop or perspective. Each mode and checkbox is explained in a tooltip.
+
+### Adaptive presets and the reference render
+
+When at least one adaptive preset is ticked, the plug-in also renders each photo once without any preset, exactly as every preset finds it: `<photo>-Adaptive-0-Origin-...`, first among the adaptive files. Compare each adaptive render with it to see what the AI mask changed. The option is at the bottom of the *Starting point* section, ticked by default.
+
+### Partial presets
+
+A preset that sets neither *Treatment & Profile*, *Basic* nor *Auto Settings* is **partial**, marked ◐ after its name; hovering it lists the groups it sets (for instance "Effects, Color Grading"). With *Neutral rendering* it is applied on a neutral base; with *My current edit* it adds to your own grading, and the run's summary says so. Among the presets shipped with Lightroom Classic 16.0, 94 out of 456 are partial (the Curve, Grain and Optics families, the adaptive ones...).
+
+### After an export: remove the work copies
+
+The Lightroom SDK cannot delete a virtual copy, so the plug-in names its work copies `temp-export` for you to remove them:
 
 1. In the Library, *Library Filter > Attribute > Kind*: virtual copies only.
 2. *Text*: *Copy Name* contains `temp-export`.
 3. Select all, then *Photo > Remove Photos*. Removing a virtual copy never removes its master photo.
 
-A selection that still holds `temp-export` copies is refused on the next run.
+The next export refuses a selection that still holds `temp-export` copies.
 
 ## File names
 
 | Output | Pattern |
 |---|---|
-| JPEG, long edge | `<basename>-<preset>-w<NNN>-<edge>.jpg` |
-| JPEG, native, or long edge not reached without upscaling | `<basename>-<preset>-w<NNN>-native.jpg` |
-| DNG | `<basename>-<preset>-w<NNN>.dng` |
-| Adaptive preset | `<basename>-Adaptive-<preset>-w<NNN>-...` |
-| DNG, original without edits (planned) | `<basename>-original.<ext>` |
+| JPEG, long edge | `<photo>-<preset>-w<NNN>-<edge>.jpg` |
+| JPEG, native size (or long edge larger than the photo) | `<photo>-<preset>-w<NNN>-native.jpg` |
+| DNG | `<photo>-<preset>-w<NNN>.dng` |
+| Adaptive preset | `<photo>-Adaptive-<preset>-w<NNN>-...` |
+| Reference, no preset (with adaptive presets) | `<photo>-Adaptive-0-Origin-...` |
 
-Strength is always three digits (`w050`, `w100`, `w150`, `w200`).
+The strength is always three digits: `w050`, `w100`, `w150`, `w200`.
 
 ## Known limitations
 
-- Virtual copies cannot be deleted through the SDK (see above).
-- Lightroom exports JPEG at 8 bits per component only.
-- "Minimal metadata" = Lightroom's *Copyright only* option, plus location removal.
-- Localization uses Lightroom's `TranslatedStrings_fr.txt` mechanism, not `.lproj` folders.
+- Work copies must be removed by hand (above): the SDK cannot delete them.
+- JPEG is 8 bits per component (a Lightroom limit).
+- "Minimal" metadata is Lightroom's *Copyright only* option, plus location removal.
+- The DNG option "export the original without edits" is planned, not rendered yet.
 
 ## Privacy
 
-No telemetry, no network call, no upload of photos or presets.
+No telemetry, no network call, no upload of photos or presets. Logs and a JSON manifest of each run stay in `Documents\Lightroom Preset Proof\logs`.
 
 ## Development
 
-Architecture, design choices and tests: [docs/DEVELOPER.md](docs/DEVELOPER.md). Version history: [CHANGELOG.md](CHANGELOG.md).
+Architecture, design choices and tests: [docs/DEVELOPER.md](docs/DEVELOPER.md). Version history: [CHANGELOG.md](CHANGELOG.md). Photos in this page: Olivier BERTHIER.
 
-Author: Olivier BERTHIER Msc (MoebiuS451).
-
-MIT licence: see the `LICENSE` file.
+Author: Olivier BERTHIER Msc (MoebiuS451). MIT licence: see [LICENSE](LICENSE).

@@ -1,58 +1,96 @@
 --[[----------------------------------------------------------------------------
 CorrectionFilter.lua
-Selects, in a develop settings table (photo:getDevelopSettings), the values of
-the technical corrections the user wants to keep when a preset is applied.
+Starting point of each preset and the photo settings kept under it.
 Pure: no Lightroom import, Lua 5.1.
 
-The work copy starts from the source settings (snapshot "PM base"); the
-preset then overwrites whatever it contains. Re-applying the selected base
-values after the preset (photo:applyDevelopSettings) keeps those corrections.
+Three start modes (property pm_startMode):
+  neutral   (default) Lightroom defaults for the rendering (profile, Basic,
+            Curve, Color Mixer, Color Grading, Detail, Effects, Calibration,
+            masks, Lens Blur), with the photo's structure kept: the categories
+            below whose checkbox is ticked, plus the Process Version;
+  own       the photo's own edit, everything kept; the preset is added on top;
+  defaults  Lightroom defaults for everything (Develop > Reset), crop included.
 
-Keys are matched by Lua patterns on the names Lightroom actually returns, so
-keys added by later versions of Camera Raw are caught when they follow the
-same naming. The develop settings API is experimental (SDK warning): the key
-lists below are hypotheses checked against the SDK 16.0 reference and must be
-confirmed on real photos (the log lists every key kept).
+The kept values are read from the source photo, put into the base and
+re-applied after each preset (photo:applyDevelopSettings), so that a preset
+holding a Transform or a crop cannot change them.
+
+Category names follow Lightroom's "New Develop Preset" dialog. Keys are matched
+by Lua patterns on the names Lightroom returns (getDevelopSettings); the
+develop settings API is experimental (SDK warning): the lists are hypotheses
+checked against the SDK 16.0 reference, and the log lists every key kept.
 ------------------------------------------------------------------------------]]
 
 local CorrectionFilter = {}
 
+CorrectionFilter.MODES = { neutral = true, own = true, defaults = true }
+CorrectionFilter.DEFAULT_MODE = 'neutral'
+
 CorrectionFilter.CATEGORIES = {
 	{
-		id = 'denoise', prop = 'pm_keepDenoise',
-		patterns = { '^LuminanceSmoothing$', '^LuminanceNoiseReduction', '^ColorNoiseReduction', 'Denoise' },
+		-- Detail: Denoise, Raw Details, Super Resolution (AI enhancements; the
+		-- classic Luminance / Color Noise Reduction are rendering, not kept)
+		id = 'denoise_ai', prop = 'pm_keepDenoiseAI',
+		patterns = { '^Enhance', 'Denoise', 'SuperResolution', 'RawDetail' },
 	},
 	{
-		id = 'chromatic_aberration', prop = 'pm_keepChromaticAberration',
-		patterns = { '^AutoLateralCA$', '^ChromaticAberration', '^Defringe' },
-	},
-	{
-		id = 'ai', prop = 'pm_keepAI',
-		patterns = { '^MaskGroupBasedCorrections$', '^LensBlur' },
-	},
-	{
+		-- Lens Corrections: chromatic aberration, profile, manual distortion and
+		-- manual (lens) vignetting
 		id = 'lens', prop = 'pm_keepLens',
-		patterns = { '^EnableLensCorrections$', '^LensProfile', '^LensManual', '^VignetteAmount$', '^VignetteMidpoint$' },
+		patterns = { '^AutoLateralCA$', '^ChromaticAberration', '^Defringe', '^EnableLensCorrections$',
+			'^LensProfile', '^LensManual', '^VignetteAmount$', '^VignetteMidpoint$' },
 	},
 	{
-		id = 'geometry', prop = 'pm_keepGeometry',
-		patterns = { '^Upright', '^Perspective', '^EnableTransform$', '^CropAngle$' },
+		-- Transform: Upright Mode, Upright Transforms, Manual Transform
+		id = 'transform', prop = 'pm_keepTransform',
+		patterns = { '^Upright', '^Perspective', '^EnableTransform$' },
 	},
 	{
-		-- the crop rectangle is expressed relative to the straightening angle:
-		-- keeping the crop keeps CropAngle too
+		-- crop rectangle, aspect and straightening angle (not part of a preset)
 		id = 'crop', prop = 'pm_keepCrop',
 		patterns = { '^Crop', '^HasCrop$' },
 	},
+	{
+		-- Remove: Reflections, People, Blemishes, Dust (spot and generative
+		-- remove are stored as retouch areas)
+		id = 'remove', prop = 'pm_keepRemove',
+		patterns = { '^Retouch', 'Reflection' },
+	},
+	{
+		-- High Dynamic Range: HDR Mode, SDR Settings
+		id = 'hdr', prop = 'pm_keepHDR',
+		patterns = { '^HDR', '^SDR' },
+	},
+	{
+		-- always kept in neutral and own modes, no checkbox: an old preset must
+		-- not take the photo back to an older process version
+		id = 'process', always = true,
+		patterns = { '^ProcessVersion$' },
+	},
 }
 
---- Categories enabled in a property table.
--- @return array of category ids (empty when preservation is off)
+--- Start mode of a property table (unknown or missing value: neutral).
+function CorrectionFilter.startMode( props )
+	local mode = props and props.pm_startMode
+	if CorrectionFilter.MODES[ mode ] then return mode end
+	return CorrectionFilter.DEFAULT_MODE
+end
+
+--- True when the work copy starts from Lightroom defaults (neutral, defaults).
+function CorrectionFilter.flatBase( props )
+	return CorrectionFilter.startMode( props ) ~= 'own'
+end
+
+--- Categories kept from the photo for a property table.
+-- @return array of category ids, in CATEGORIES order
 function CorrectionFilter.enabledCategories( props )
+	local mode = CorrectionFilter.startMode( props )
 	local result = {}
-	if not props.pm_preserveCorrections then return result end
+	if mode == 'defaults' then return result end
 	for _, cat in ipairs( CorrectionFilter.CATEGORIES ) do
-		if props[ cat.prop ] then result[ #result + 1 ] = cat.id end
+		if mode == 'own' or cat.always or props[ cat.prop ] ~= false then
+			result[ #result + 1 ] = cat.id
+		end
 	end
 	return result
 end

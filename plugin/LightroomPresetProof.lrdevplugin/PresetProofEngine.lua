@@ -45,6 +45,12 @@ local COLLISION_LABELS = {
 	suffix = 'Add incremental suffix',
 }
 
+local START_LABELS = {
+	neutral = 'neutral rendering, structure kept',
+	own = 'the photo\'s current edit (presets added on top)',
+	defaults = 'Lightroom defaults (everything reset, crop included)',
+}
+
 local function collectPhoto( photo )
 	local path = photo:getRawMetadata( 'path' )
 	local basename, extension = FilenameBuilder.splitLeaf( path )
@@ -97,6 +103,9 @@ local function summaryText( plan, props, existingCount )
 		lines[ #lines + 1 ] = 'Format: ' .. ( s.output_format == 'ORIGINAL' and 'original files, no edits' or 'DNG, native resolution' )
 	end
 	lines[ #lines + 1 ] = string.format( 'Total renditions: %d', s.rendition_count )
+	local kept = CorrectionFilter.enabledCategories( props )
+	lines[ #lines + 1 ] = string.format( 'Starting point: %s%s', START_LABELS[ CorrectionFilter.startMode( props ) ],
+		#kept > 0 and ( ', kept from the photo: ' .. table.concat( kept, ', ' ) ) or '' )
 	lines[ #lines + 1 ] = 'Destination: ' .. tostring( s.destination )
 	lines[ #lines + 1 ] = 'Existing files: ' .. ( COLLISION_LABELS[ props.pm_collisionPolicy ] or '?' )
 		.. string.format( ' (%d already present)', existingCount )
@@ -229,10 +238,26 @@ run = function( props, photos, photosById, progress, shared )
 			allowUpscaling = props.pm_allowUpscaling,
 			replaceSpaces = props.pm_replaceSpaces,
 			destination = finalDestination( props ),
+			reference = props.pm_exportReference ~= false,
 		},
 	}
 	for _, uuid in ipairs( missing ) do
 		table.insert( plan.warnings, 1, 'Preset no longer available, ignored: ' .. uuid )
+	end
+	-- partial presets (PresetGroups): no Treatment & Profile, Basic nor Auto Settings
+	local partialNames = {}
+	for _, p in ipairs( presets ) do
+		if p.partial then
+			partialNames[ #partialNames + 1 ] = string.format( '%s (%s)', p.name,
+				#p.groups > 0 and table.concat( p.groups, ', ' ) or 'no rendering group' )
+		end
+	end
+	logger:info( string.format( 'Partial presets (no profile nor Basic setting, the rest comes from the starting point): %d%s',
+		#partialNames, #partialNames > 0 and ( ' - ' .. table.concat( partialNames, '; ' ) ) or '' ) )
+	if #partialNames > 0 and CorrectionFilter.startMode( props ) == 'own' then
+		plan.warnings[ #plan.warnings + 1 ] = string.format(
+			'%d partial preset(s) are added on top of the photo\'s current edit: %s', #partialNames,
+			table.concat( partialNames, '; ' ) )
 	end
 	for _, e in ipairs( OutputSettings.validate( props ) ) do
 		plan.errors[ #plan.errors + 1 ] = e
@@ -299,16 +324,8 @@ run = function( props, photos, photosById, progress, shared )
 			metadata_policy = props.pm_metadata,
 			collision_policy = props.pm_collisionPolicy,
 			replace_spaces = props.pm_replaceSpaces == true,
-			flat_base = props.pm_flatBase ~= false,
-			preserve_corrections = props.pm_preserveCorrections == true,
-			preserve_categories = props.pm_preserveCorrections and {
-				denoise = props.pm_keepDenoise == true,
-				chromatic_aberration = props.pm_keepChromaticAberration == true,
-				ai = props.pm_keepAI == true,
-				lens = props.pm_keepLens == true,
-				geometry = props.pm_keepGeometry == true,
-				crop = props.pm_keepCrop == true,
-			} or nil,
+			start_mode = CorrectionFilter.startMode( props ),
+			kept_from_photo = CorrectionFilter.enabledCategories( props ),
 		},
 		warnings = plan.warnings,
 		jobs = plan.jobs,
@@ -333,7 +350,7 @@ run = function( props, photos, photosById, progress, shared )
 	-- corrections, render, move.
 	local keepCategories = CorrectionFilter.enabledCategories( props )
 	local manager = VirtualCopyManager.new( LrApplication.activeCatalog(), logger, keepCategories,
-		props.pm_flatBase ~= false )
+		CorrectionFilter.flatBase( props ) )
 	local renderer = JobRenderer.new( props, plan.summary.destination, policy, logger )
 	local sourceIds = VirtualCopyPlan.sources( plan.jobs )
 	local total = plan.summary.rendition_count
@@ -367,7 +384,7 @@ run = function( props, photos, photosById, progress, shared )
 				errors[ #errors + 1 ] = string.format( 'Canceled after %d of %d renditions.', n - 1, total )
 				break
 			end
-			local label = VirtualCopyPlan.jobLabel( job.preset_name, job.strength )
+			local label = job.reference and job.preset_name or VirtualCopyPlan.jobLabel( job.preset_name, job.strength )
 			if progress then
 				progress:setCaption( string.format( '%d/%d %s', n, total, label ) )
 				progress:setPortionComplete( n - 1, total )
